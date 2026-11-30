@@ -64,6 +64,7 @@ window.U = (() => {
       const e = obj(); sprite(e, 36, 22, `<svg viewBox="0 0 36 22" width="36" height="22" aria-hidden="true"><path d="M26 11 L36 2 L35 20 Z" fill="${shade(color, .85)}"/><ellipse cx="15" cy="11" rx="14" ry="9" fill="${color}"/><circle cx="8" cy="9" r="2.2" fill="#1F2A5C"/><path d="M15 5q4 6 0 12" stroke="${shade(color, .8)}" stroke-width="1.6" fill="none"/></svg>`); return e;
     },
     eraser(color) { const e = obj(); box(e, 34, 16, 20, color, { radius: 4, topBg: shade(color, 1.2) }); return e; },
+    kitten(color) { const e = obj(); sprite(e, 34, 30, `<svg viewBox="0 0 34 30" width="34" height="30" aria-hidden="true"><path d="M7 4l5 7h10l5-7 1 12c0 8-5 13-11 13S6 24 6 16z" fill="${color}"/><circle cx="13" cy="16" r="1.8" fill="#1F2A5C"/><circle cx="21" cy="16" r="1.8" fill="#1F2A5C"/><path d="M15.5 19.5h3l-1.5 1.6z" fill="#FF8FB1"/><path d="M5 18h6M5 21h6M23 18h6M23 21h6" stroke="${shade(color, .6)}" stroke-width="1"/></svg>`); return e; },
     apple(color) { const e = obj(); sprite(e, 30, 32, `<svg viewBox="0 0 30 32" width="30" height="32" aria-hidden="true"><path d="M15 9c-4-3-12-2-12 8 0 8 6 14 9 14 2 0 2-1 3-1s1 1 3 1c3 0 9-6 9-14 0-10-8-11-12-8z" fill="${color}"/><path d="M15 9c0-4 2-6 4-7" stroke="#6B4423" stroke-width="2" fill="none"/><path d="M16 6c3-3 7-2 8 0-3 2-6 2-8 0z" fill="#3CC6A8"/></svg>`); return e; },
   };
   function item(kind, color) { return (ITEMS[kind] || ITEMS.cube)(color); }

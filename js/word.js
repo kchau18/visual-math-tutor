@@ -128,6 +128,30 @@ window.Word = (() => {
           { say: 'Line up the money in rows: 4 rows of $12.', eq: ['4 × 12'] },
           { say: 'Skip-count by 12: 12, 24, 36, 48. Marco spends $48!', eq: ['4 × 12 = 48'], hold: 6600 },
         ] }) },
+    { id: 'kittens-left', title: 'Ray’s kittens', level: 'Subtract', color: '#BFEFE3', page: 76,
+      text: 'Ray’s cat had 6 kittens. His neighbor adopted 2 of them. How many kittens does Ray have left?',
+      recipe: { op: 'subtract', mode: 'take_away', a: 6, b: 2, object: 'kitten', to: 'neighbor' },
+      make: () => Lessons.sub({ a: 6, b: 2, kind: 'kitten', noun: 'kittens', color: C.orange, nameA: 'Ray', awayTo: 'the neighbor' }) },
+    { id: 'kittens-all', title: 'Larry’s kittens', level: 'Add', color: '#FFE08A', page: 76,
+      text: 'One of Larry’s cats had 6 kittens. Another one of his cats had only 2 kittens. How many kittens were there in all?',
+      recipe: { op: 'add', a: 6, b: 2, object: 'kitten' },
+      make: () => Lessons.add({ a: 6, b: 2, kind: 'kitten', noun: 'kittens', colorA: C.orange, colorB: '#B8B8C8',
+        steps: [
+          { say: 'One of Larry’s cats had 6 kittens.', eq: ['6'] },
+          { say: 'Another cat had 2 kittens.', eq: ['6 + 2'] },
+          { say: 'Put all the kittens together.', eq: ['6 + 2'] },
+          { say: 'Count them all: 6 + 2 = 8 kittens!', eq: ['6 + 2 = 8'] },
+        ] }) },
+    { id: 'kittens-share', title: 'Marsha’s kittens', level: 'Divide', color: '#E6DEFF', page: 76,
+      text: 'Marsha’s cat had 6 kittens. She gave all of them away by giving 2 kittens each to some of her neighbors. How many neighbors got 2 kittens?',
+      recipe: { op: 'divide', mode: 'groups_of', total: 6, each: 2, object: 'kitten', group: 'neighbor' },
+      make: () => Lessons.div({ t: 6, g: 3, kind: 'kitten', noun: 'kittens', groupNoun: 'neighbors', color: C.orange, ansText: '3 neighbors!',
+        steps: [
+          { say: 'Marsha’s cat had 6 kittens.', eq: ['6'] },
+          { say: 'Each neighbor gets 2 kittens. Set out a spot for each neighbor.', eq: ['6 ÷ 2'] },
+          { say: 'Hand out the kittens until they’re all gone.', eq: ['6 ÷ 2'], hold: 4000 },
+          { say: '2 kittens each made 3 groups, so 3 neighbors got kittens: 6 ÷ 2 = 3.', eq: ['6 ÷ 2 = 3'] },
+        ] }) },
     { id: 'sara', title: 'Sara’s baseball cards', level: '2 steps', color: '#DCEBFF', page: 111,
       text: 'Sara got 5 packs of baseball cards from each of her 3 cousins. She gave 2 packs to her brother. How many packs of baseball cards did she have left?',
       recipe: { equation: '(5 × 3) − 2', scene: [{ op: 'groups', groups: 3, each: 5, object: 'card_pack' }, { op: 'combine', result: 15 }, { op: 'take_away', amount: 2, to: 'brother' }, { op: 'answer', value: 13 }] },
@@ -193,5 +217,6 @@ window.Word = (() => {
   }
   const EXAMPLES = ['Ana has 7 apples. She buys 6 more. How many apples does she have?', 'There were 15 balloons. 6 popped. How many are left?', 'Jake has 3 bags with 6 marbles in each bag. How many marbles?', 'Mia shares 18 stickers equally among 3 friends. How many does each friend get?'];
 
-  return { LIB, SRC, parse, EXAMPLES };
+  const SAMPLE = { title: 'Bridges in Mathematics Grade 3 Practice Book', pages: 182, problems: 68 };
+  return { LIB, SRC, parse, EXAMPLES, SAMPLE };
 })();

@@ -140,15 +140,27 @@
   }
 
   // ---------- word problems ----------
+  // library = what the user has "uploaded" this session
+  let library = null; // { title, numPages, total, ready:[LIB items], found:[{text,page,pdfPage,parsed}], isSample }
+  function useSample() {
+    library = { title: Word.SAMPLE.title, numPages: Word.SAMPLE.pages, total: Word.SAMPLE.problems, ready: Word.LIB, found: [], isSample: true };
+  }
+
   function wordPage(sel) {
-    const L = Word.LIB;
     app.innerHTML = `
-      <div class="head"><div><h1>Word problems</h1><p class="sub">Pick a problem from the textbook, or type your own.</p></div></div>
-      <div class="wp">
-        <div class="wp-list" id="list">
-          ${L.map(x => `<button class="wp-item" type="button" data-id="${x.id}" aria-pressed="false"><span><span class="badge" style="background:${x.color}">${esc(x.level)}</span><small>p. ${x.page}</small></span><b>${esc(x.title)}</b></button>`).join('')}
-          <button class="wp-item" type="button" data-id="own" aria-pressed="false"><span><span class="badge" style="background:#FFE7D1">Your turn</span></span><b>Type your own problem</b></button>
+      <div class="head"><div><h1>Word problems</h1><p class="sub">Upload a textbook or homework page, then pick a problem to unfold in 3D.</p></div></div>
+      <div class="upload" id="upload">
+        <div class="up-text"><h2>Your textbook or homework</h2>
+          <p class="sub" id="upStatus">Upload a PDF. Unfold reads every page, finds the word problems, and builds 3D scenes for them.</p>
+          <div class="bar" id="upBar" hidden><span></span></div></div>
+        <div class="up-actions">
+          <label class="go" for="file" role="button" tabindex="0">Upload PDF or photo</label>
+          <input type="file" id="file" accept="application/pdf,image/*" hidden>
+          <button class="pill" type="button" id="sample">Use the sample workbook</button>
         </div>
+      </div>
+      <div class="wp" id="wp" hidden>
+        <div class="wp-list" id="list"></div>
         <div class="wp-main">
           <div class="problem"><p id="ptext"></p><small id="psrc"></small></div>
           <div class="own" id="own" hidden>
@@ -159,37 +171,93 @@
           </div>
           <div id="lesson" style="display:flex;flex-direction:column;gap:14px">${U.lessonHTML()}</div>
           <details><summary>How Unfold built this scene (AI scene recipe)</summary><pre id="recipe"></pre>
-            <p class="note">In the full app, an AI model reads the textbook page and writes this recipe. The app then builds the 3D scene from ready-made pieces, so the math is always shown correctly. In this prototype, textbook problems use saved recipes and “Type your own” uses simple keyword rules.</p></details>
+            <p class="note">In the full app, an AI model reads the textbook page and writes this recipe. The app then builds the 3D scene from ready-made pieces, so the math is always shown correctly. In this prototype, the sample workbook’s problems use saved recipes and “Type your own” uses simple keyword rules.</p></details>
+          <details id="moreBox" hidden><summary id="moreSum"></summary><div id="more" class="more"></div></details>
         </div>
       </div>`;
-    const p = U.player(document.getElementById('lesson'));
-    current = p;
-    const ptext = document.getElementById('ptext'), psrc = document.getElementById('psrc'), recipe = document.getElementById('recipe'), own = document.getElementById('own');
+    let p = null;
+    const $ = id => document.getElementById(id);
+    const status = $('upStatus'), bar = $('upBar');
+
+    function showLibrary(pick) {
+      const L = library;
+      status.innerHTML = `<b>${esc(L.title)}</b> · ${L.numPages} pages · ${L.total} word problems found · <b>${L.ready.length} ready in 3D</b>`;
+      $('wp').hidden = false;
+      $('list').innerHTML = L.ready.map(x => `<button class="wp-item" type="button" data-id="${x.id}" aria-pressed="false"><span><span class="badge" style="background:${x.color}">${esc(x.level)}</span><small>p. ${x.page}</small></span><b>${esc(x.title)}</b></button>`).join('')
+        + `<button class="wp-item" type="button" data-id="own" aria-pressed="false"><span><span class="badge" style="background:#FFE7D1">Your turn</span></span><b>Type your own problem</b></button>`;
+      const others = L.found;
+      $('moreBox').hidden = !others.length && !L.isSample;
+      if (L.isSample && !others.length) {
+        $('moreSum').textContent = `${L.total - L.ready.length} more word problems found in this book`;
+        $('more').innerHTML = '<p class="note">These are found and indexed by page. In the full app, the AI writes a scene recipe for each one; this prototype has 3D scenes ready for the problems in the list.</p>';
+      } else if (others.length) {
+        $('moreSum').textContent = `${others.length} more word problems found in your file`;
+        $('more').innerHTML = others.map((f, i) => `<div class="found"><p>${esc(f.text)}</p><span><small>${f.page ? 'p. ' + f.page : 'PDF page ' + f.pdfPage}</small>${f.parsed.error ? '<small> · needs the full AI</small>' : `<button class="c" type="button" data-try="${i}">Unfold it</button>`}</span></div>`).join('');
+      }
+      if (!p) { p = U.player($('lesson')); current = p; }
+      select(pick && (pick === 'own' || L.ready.some(x => x.id === pick)) ? pick : (L.ready[0] ? L.ready[0].id : 'own'));
+    }
     function select(id) {
       document.querySelectorAll('.wp-item').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === id)));
-      if (id === 'own') {
-        own.hidden = false; ptext.textContent = 'Type a word problem below and Unfold will turn it into a 3D scene.'; psrc.textContent = '';
-        return;
-      }
+      const own = $('own');
+      if (id === 'own') { own.hidden = false; $('ptext').textContent = 'Type a word problem below and Unfold will turn it into a 3D scene.'; $('psrc').textContent = ''; return; }
       own.hidden = true;
-      const x = L.find(y => y.id === id) || L[0];
-      ptext.textContent = x.text; psrc.textContent = `${Word.SRC}, p. ${x.page}`;
-      recipe.textContent = JSON.stringify({ source: `${Word.SRC}, p. ${x.page}`, problem: x.title, ...x.recipe }, null, 2);
+      const x = library.ready.find(y => y.id === id) || library.ready[0];
+      $('ptext').textContent = x.text; $('psrc').textContent = `${Word.SRC}, p. ${x.page}`;
+      $('recipe').textContent = JSON.stringify({ source: `${Word.SRC}, p. ${x.page}`, problem: x.title, ...x.recipe }, null, 2);
       p.load(x.make());
     }
-    document.getElementById('list').addEventListener('click', e => { const b = e.target.closest('.wp-item'); if (b) select(b.dataset.id); });
-    own.addEventListener('click', e => {
-      const ex = e.target.closest('[data-ex]'); if (ex) { document.getElementById('otext').value = ex.dataset.ex; return; }
-      if (e.target.id !== 'unfold') return;
-      const txt = document.getElementById('otext').value, msg = document.getElementById('omsg');
-      const r = Word.parse(txt);
-      if (r.error) { msg.textContent = r.error; return; }
+    function runText(txt, src) {
+      const r = Word.parse(txt), msg = $('omsg');
+      if (r.error) { msg.textContent = r.error; return false; }
       msg.textContent = '';
-      ptext.textContent = txt; psrc.textContent = 'Your problem';
-      recipe.textContent = JSON.stringify(r.recipe, null, 2);
-      p.load(r.lesson);
+      $('ptext').textContent = txt; $('psrc').textContent = src;
+      $('recipe').textContent = JSON.stringify(r.recipe, null, 2);
+      p.load(r.lesson); return true;
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) {
+        status.textContent = 'Photos of homework: in the full app, the AI reads the photo. This prototype reads PDF files, so try the sample workbook or a PDF.';
+        return;
+      }
+      status.textContent = `Reading ${file.name}…`; bar.hidden = false;
+      try {
+        const pages = await Upload.readPdf(file, (i, n) => { bar.firstElementChild.style.width = Math.round(i / n * 100) + '%'; status.textContent = `Reading page ${i} of ${n}…`; });
+        const a = Upload.analyze(pages);
+        library = { title: a.isSample ? Word.SAMPLE.title : file.name, numPages: a.numPages, total: a.ready.length + a.found.length, ready: a.ready, found: a.found, isSample: a.isSample };
+        bar.hidden = true;
+        showLibrary();
+        if (!a.isSample) status.insertAdjacentHTML('beforeend', '<br><small>Prototype: 3D scenes are ready for the sample workbook. For other files, Unfold makes a best guess on simple one-step problems.</small>');
+      } catch (err) {
+        bar.hidden = true;
+        status.textContent = 'Couldn’t read that file here. Check your internet connection (the PDF reader loads online), or use the sample workbook.';
+      }
+    }
+
+    $('file').addEventListener('change', e => handleFile(e.target.files[0]));
+    document.querySelector('label[for=file]').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+    const up = $('upload');
+    up.addEventListener('dragover', e => { e.preventDefault(); up.classList.add('drag'); });
+    up.addEventListener('dragleave', () => up.classList.remove('drag'));
+    up.addEventListener('drop', e => { e.preventDefault(); up.classList.remove('drag'); handleFile(e.dataTransfer.files[0]); });
+    $('sample').addEventListener('click', () => { useSample(); showLibrary(); });
+    $('list').addEventListener('click', e => { const b = e.target.closest('.wp-item'); if (b) select(b.dataset.id); });
+    $('own').addEventListener('click', e => {
+      const ex = e.target.closest('[data-ex]'); if (ex) { $('otext').value = ex.dataset.ex; return; }
+      if (e.target.id === 'unfold') runText($('otext').value, 'Your problem');
     });
-    select(sel && (sel === 'own' || L.some(x => x.id === sel)) ? sel : L[0].id);
+    $('more').addEventListener('click', e => {
+      const b = e.target.closest('[data-try]'); if (!b) return;
+      const f = library.found[+b.dataset.try];
+      document.querySelectorAll('.wp-item').forEach(x => x.setAttribute('aria-pressed', 'false'));
+      $('own').hidden = true;
+      runText(f.text, f.page ? `Your file, p. ${f.page}` : `Your file, PDF page ${f.pdfPage}`);
+      $('ptext').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    if (library) showLibrary(sel);
+    else if (sel) { useSample(); showLibrary(sel); }
   }
 
   function howPage() {

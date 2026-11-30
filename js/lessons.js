@@ -79,7 +79,7 @@ window.Lessons = (() => {
         if (r.pB) place(r.pB, { x: 330, z: -90, o: k >= 1 ? 1 : 0 });
         r.A.forEach((e, i) => {
           const leaving = i >= d;
-          if (leaving && k >= 2) place(e, { ...tenFrame(i - d, b, 330, 40), s: .9, o: .55, d: (i - d) * 110 });
+          if (leaving && k >= 2) place(e, { ...tenFrame(i - d, b, 330, 40), y: 9, s: .9, d: (i - d) * 110 });
           else place(e, { ...tenFrame(i, a, -20, 20), y: leaving && k === 1 ? 26 : 0, d: leaving && k === 1 ? (i - d) * 80 : 0 });
           if (leaving && k >= 1) e.classList.add('out');
         });
@@ -118,8 +118,8 @@ window.Lessons = (() => {
         const x0 = rowX(0);
         place(r.pA, { x: x0 - 90, z: -60 });
         place(r.pB, { x: x0 - 90, z: 90, o: k >= 1 ? 1 : 0 });
-        r.A.forEach((e, i) => { place(e, { x: rowX(i), z: -40, o: k >= 2 && i < b ? .5 : 1 }); });
-        r.B.forEach((e, i) => { place(e, k === 0 ? { x: rowX(i), y: 160, z: 70, s: .3, o: 0 } : { x: rowX(i), z: 70, o: k >= 2 ? .5 : 1, d: i * 80 }); });
+        r.A.forEach((e, i) => { place(e, { x: rowX(i), z: -40, s: k >= 2 && i < b ? .85 : 1 }); e.classList.toggle('paired', k >= 2 && i < b); });
+        r.B.forEach((e, i) => { place(e, k === 0 ? { x: rowX(i), y: 160, z: 70, s: .3, o: 0 } : { x: rowX(i), z: 70, s: k >= 2 ? .85 : 1, d: i * 80 }); e.classList.toggle('paired', k >= 2); });
         place(r.lA, { x: rowX(a - 1) + 50, y: 60, z: -40, o: k <= 1 ? 1 : 0 });
         place(r.lB, { x: rowX(b - 1) + 40, y: 30, z: 110, o: k === 1 ? 1 : 0 });
         place(r.ans, { x: (rowX(b) + rowX(a - 1)) / 2, y: 120, z: -40, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 400 + d * 140 : 0 });
@@ -195,7 +195,7 @@ window.Lessons = (() => {
         for (let i = 0; i < g; i++) r.plates.push(mat(pw, pd, '#ECE6FF'));
         for (let i = 0; i < t; i++) r.items.push(item(kind, color));
         for (let i = 0; i < g; i++) r.each.push(label(`${q}`));
-        r.lt = label(`${t}`); r.ans = label(`${q} each!`, 'big');
+        r.lt = label(`${t}`); r.ans = label(o.ansText || `${q} each!`, 'big');
         return r;
       },
       apply(r, k) {

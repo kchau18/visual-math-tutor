@@ -16,6 +16,7 @@
 :root[data-theme=light] { color-scheme: light; }
 :root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Nunito, system-ui, sans-serif; overflow-x: clip; }
 button { font: inherit; }
 button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
@@ -107,6 +108,8 @@ h2 { margin: 0; font: 700 22px/1.2 Fredoka, system-ui, sans-serif; }
 .glow .sprite { border-radius: 50%; }
 .out .face.front, .out .sprite { box-shadow: 0 0 0 3px var(--coral); }
 .out .sprite { border-radius: 50%; }
+.paired .face.front, .paired .sprite { box-shadow: 0 0 0 3px #9AA7CF; }
+/* note: never fade a 3D box with opacity < 1; Chrome flattens it */
 
 .panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px; }
 .say { margin: 0; font: 600 clamp(18px, 2.4vw, 22px)/1.35 Nunito, system-ui, sans-serif; }
@@ -122,6 +125,17 @@ h2 { margin: 0; font: 700 22px/1.2 Fredoka, system-ui, sans-serif; }
 .c:disabled { opacity: .45; cursor: default; }
 
 /* ---------- word problems ---------- */
+.upload { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 18px; border-radius: 20px; background: var(--card); border: 2px dashed var(--line); }
+.upload.drag { border-color: var(--blue); background: var(--chip); }
+.up-text { flex: 1 1 420px; display: flex; flex-direction: column; gap: 4px; }
+.up-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.up-actions .go { display: inline-flex; align-items: center; }
+.bar { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; max-width: 420px; }
+.bar span { display: block; height: 100%; width: 0; background: var(--blue); transition: width .2s; }
+.more { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-height: 420px; overflow-y: auto; }
+.found { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
+.found p { margin: 0; flex: 1 1 360px; font-size: 15px; }
+.found span { display: flex; gap: 8px; align-items: center; }
 .wp { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
 .wp-list { display: flex; flex-direction: column; gap: 8px; }
 .wp-item { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
