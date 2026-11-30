@@ -1,0 +1,217 @@
+/* Lessons for + − × ÷. Each returns { steps, build(), apply(objs, step) }.
+   Options let word problems reuse them with their own nouns, names and objects. */
+window.Lessons = (() => {
+  const { C, place, floor, label, mat, person, item, tenFrame, rows, later, plural } = U;
+  const glowCount = (list, start = 300, gap = 140) => list.forEach((e, i) => later(() => e.classList.add('glow'), start + i * gap));
+  const clearMarks = list => list.forEach(e => e.classList.remove('glow', 'out'));
+
+  // ---------- addition: a + b ----------
+  function add(o) {
+    const { a, b, kind = 'cube', noun = 'blocks', colorA = C.yellow, colorB = C.blue, nameA, nameB } = o;
+    const s = a + b, nA = plural(a, noun), nB = plural(b, noun), nS = plural(s, noun);
+    return {
+      span: Math.max(840, 2 * (250 + (Math.ceil(Math.max(a, b) / 10) * 234 - 34) / 2 + 70)),
+      steps: o.steps || [
+        { say: nameA ? `${nameA} has ${a} ${nA}.` : `Here are ${a} ${nA}.`, eq: [`${a}`] },
+        { say: nameB ? `${nameB} adds ${b} more ${nB}.` : `Here come ${b} more ${nB}.`, eq: [`${a} + ${b}`] },
+        { say: 'Push them together into one group. Ten-frames help us see groups of 10.', eq: [`${a} + ${b}`] },
+        { say: `Count them all: ${a} + ${b} = ${s}. That’s ${s} ${nS}!`, eq: [`${a} + ${b} = ${s}`] },
+      ],
+      build() {
+        floor();
+        const r = { A: [], B: [] };
+        r.matA = mat(260, 150, '#FFF1C7'); r.matB = mat(260, 150, '#DCEBFF');
+        for (let i = 0; i < a; i++) r.A.push(item(kind, colorA));
+        for (let i = 0; i < b; i++) r.B.push(item(kind, colorB));
+        if (nameA) r.pA = person(C.mint, '#5B3A29', nameA);
+        if (nameB) r.pB = person(C.violet, '#3B2414', nameB);
+        r.lA = label(`${a}`); r.lB = label(`+ ${b}`); r.ans = label(`${s} ${nS}!`, 'big');
+        return r;
+      },
+      apply(r, k) {
+        clearMarks([...r.A, ...r.B]);
+        const together = k >= 2;
+        place(r.matA, { x: -250, z: 0, o: together ? 0 : 1 });
+        place(r.matB, { x: 250, z: 0, o: k >= 1 && !together ? 1 : 0, s: k >= 1 ? 1 : .8 });
+        if (r.pA) place(r.pA, { x: -250, z: -130, o: together ? .35 : 1 });
+        if (r.pB) place(r.pB, { x: 250, z: -130, o: k === 0 ? 0 : together ? .35 : 1 });
+        r.A.forEach((e, i) => place(e, { ...(together ? tenFrame(i, s, 0, 20) : tenFrame(i, a, -250, 0)), d: together ? i * 40 : 0 }));
+        r.B.forEach((e, i) => {
+          if (k === 0) place(e, { ...tenFrame(i, b, 250, 0), y: 200, s: .3, o: 0 });
+          else if (!together) place(e, { ...tenFrame(i, b, 250, 0), d: i * 90 });
+          else place(e, { ...tenFrame(a + i, s, 0, 20), d: 400 + i * 60 });
+        });
+        place(r.lA, { x: -250 + (nameA ? 90 : 0), y: nameA ? 150 : 110, z: 0, o: k <= 1 ? 1 : 0 });
+        place(r.lB, { x: 250 + (nameB ? 90 : 0), y: nameB ? 150 : 110, z: 0, o: k === 1 ? 1 : 0, d: k === 1 ? 600 : 0 });
+        place(r.ans, { x: 0, y: 150, z: 20, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 400 + s * 140 : 0 });
+        if (k === 3) glowCount([...r.A, ...r.B]);
+      },
+    };
+  }
+
+  // ---------- subtraction: take away (a − b) or compare (how many more) ----------
+  function sub(o) {
+    const { a, b, kind = 'cube', noun = 'blocks', color = C.mint, mode = 'take', nameA, nameB, awayTo } = o;
+    const d = a - b, nA = plural(a, noun), nD = plural(d, noun);
+    if (mode === 'compare') return compare(o);
+    return {
+      span: 940,
+      steps: o.steps || [
+        { say: nameA ? `${nameA} has ${a} ${nA}.` : `Start with ${a} ${nA}.`, eq: [`${a}`] },
+        { say: `Take away ${b}. These ${b} are leaving.`, eq: [`${a} − ${b}`] },
+        { say: awayTo ? `The ${b} go to ${awayTo}.` : `Move the ${b} away.`, eq: [`${a} − ${b}`] },
+        { say: `Count what’s left: ${a} − ${b} = ${d}. ${d} ${nD} left!`, eq: [`${a} − ${b} = ${d}`] },
+      ],
+      build() {
+        floor();
+        const r = { A: [] };
+        r.tray = mat(220, 170, '#FFE0E0');
+        for (let i = 0; i < a; i++) r.A.push(item(kind, color));
+        if (nameA) r.pA = person(C.blue, '#3B2414', nameA);
+        if (awayTo) r.pB = person(C.coral, '#2B1A10', awayTo.replace(/^(her|his|their|the)\s+/i, '').replace(/^./, c => c.toUpperCase()));
+        r.lA = label(`${a}`); r.lB = label(`− ${b}`); r.ans = label(`${d} left!`, 'big');
+        return r;
+      },
+      apply(r, k) {
+        clearMarks(r.A);
+        place(r.tray, { x: 330, z: 40, o: k >= 1 ? 1 : 0, s: k >= 1 ? 1 : .8 });
+        if (r.pA) place(r.pA, { x: -330, z: -60 });
+        if (r.pB) place(r.pB, { x: 330, z: -90, o: k >= 1 ? 1 : 0 });
+        r.A.forEach((e, i) => {
+          const leaving = i >= d;
+          if (leaving && k >= 2) place(e, { ...tenFrame(i - d, b, 330, 40), s: .9, o: .55, d: (i - d) * 110 });
+          else place(e, { ...tenFrame(i, a, -20, 20), y: leaving && k === 1 ? 26 : 0, d: leaving && k === 1 ? (i - d) * 80 : 0 });
+          if (leaving && k >= 1) e.classList.add('out');
+        });
+        place(r.lA, { x: -20, y: 130, z: 0, o: k === 0 ? 1 : 0 });
+        place(r.lB, { x: 330, y: 120, z: 40, o: k === 1 || k === 2 ? 1 : 0 });
+        place(r.ans, { x: -20, y: 150, z: 20, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 400 + d * 140 : 0 });
+        if (k === 3) glowCount(r.A.slice(0, d));
+      },
+    };
+  }
+
+  function compare(o) {
+    const { a, b, kind = 'cube', noun = 'blocks', nameA = 'Group A', nameB = 'Group B', colorA = C.violet, colorB = C.orange } = o;
+    const d = a - b;
+    const sp = Math.min(44, 760 / a);
+    const rowX = (i, n) => (i - (a - 1) / 2) * sp;
+    return {
+      span: Math.max(800, a * sp + 420),
+      steps: o.steps || [
+        { say: `${nameA} has ${a} ${plural(a, noun)}.`, eq: [`${a}`] },
+        { say: `${nameB} has ${b} ${plural(b, noun)}. Line them up under ${nameA}’s.`, eq: [`${a}`, `${b}`] },
+        { say: `Match them up, one for one. ${b} pairs match.`, eq: [`${a} − ${b}`] },
+        { say: `The ones without a partner are the extras: ${a} − ${b} = ${d}. ${nameA} has ${d} more!`, eq: [`${a} − ${b} = ${d}`] },
+      ],
+      build() {
+        floor();
+        const r = { A: [], B: [] };
+        for (let i = 0; i < a; i++) r.A.push(item(kind, colorA));
+        for (let i = 0; i < b; i++) r.B.push(item(kind, colorB));
+        r.pA = person(colorA, '#3B2414', nameA); r.pB = person(colorB, '#5B3A29', nameB);
+        r.lA = label(`${a}`); r.lB = label(`${b}`); r.ans = label(`${d} more!`, 'big');
+        return r;
+      },
+      apply(r, k) {
+        clearMarks([...r.A, ...r.B]);
+        const x0 = rowX(0);
+        place(r.pA, { x: x0 - 90, z: -60 });
+        place(r.pB, { x: x0 - 90, z: 90, o: k >= 1 ? 1 : 0 });
+        r.A.forEach((e, i) => { place(e, { x: rowX(i), z: -40, o: k >= 2 && i < b ? .5 : 1 }); });
+        r.B.forEach((e, i) => { place(e, k === 0 ? { x: rowX(i), y: 160, z: 70, s: .3, o: 0 } : { x: rowX(i), z: 70, o: k >= 2 ? .5 : 1, d: i * 80 }); });
+        place(r.lA, { x: rowX(a - 1) + 50, y: 60, z: -40, o: k <= 1 ? 1 : 0 });
+        place(r.lB, { x: rowX(b - 1) + 40, y: 30, z: 110, o: k === 1 ? 1 : 0 });
+        place(r.ans, { x: (rowX(b) + rowX(a - 1)) / 2, y: 120, z: -40, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 400 + d * 140 : 0 });
+        if (k === 3) glowCount(r.A.slice(b));
+      },
+    };
+  }
+
+  // ---------- multiplication: g groups of e ----------
+  function mul(o) {
+    const { g, e, kind = 'cube', noun = 'blocks', groupNoun = 'groups', color = C.coral, unit = '' } = o;
+    const t = g * e, per = Math.min(e, e > 6 ? 4 : 3);
+    const cols = Math.min(g, 3), prow = Math.ceil(g / cols);
+    const pw = per * 36 + 24, pd = Math.ceil(e / per) * 36 + 24;
+    const plateXY = i => ({ x: ((i % cols) - (cols - 1) / 2) * (pw + 60), z: (Math.floor(i / cols) - (prow - 1) / 2) * (pd + 50) });
+    const sum = Array(g).fill(e).join(' + ');
+    const arrSp = Math.min(40, 820 / e);
+    return {
+      span: Math.max(760, cols * (pw + 60) + 120, e * arrSp + 200),
+      steps: o.steps || [
+        { say: `There are ${g} ${groupNoun}.`, eq: [] },
+        { say: `Each one has ${e} ${plural(e, noun)}. That’s ${g} groups of ${e}.`, eq: g <= 6 ? [sum] : [`${g} groups of ${e}`] },
+        { say: `Line the groups up in rows: ${g} rows of ${e}.`, eq: [`${g} × ${e}`] },
+        { say: `Skip-count the rows to find the total: ${g} × ${e} = ${t}.`, eq: [`${g} × ${e} = ${t}`], hold: 4600 + g * 500 },
+      ],
+      build() {
+        floor();
+        const r = { plates: [], items: [], rowLabels: [] };
+        for (let i = 0; i < g; i++) r.plates.push(mat(pw, pd, '#FFE7D1'));
+        for (let i = 0; i < t; i++) r.items.push(item(kind, color));
+        r.eachL = []; for (let i = 0; i < g; i++) r.eachL.push(label(`${unit}${e}`, 'small'));
+        for (let i = 0; i < g; i++) r.rowLabels.push(label(`${unit}${(i + 1) * e}`, 'small'));
+        r.ans = label(`${unit}${t}${unit ? '' : ' ' + plural(t, noun)}!`, 'big');
+        return r;
+      },
+      apply(r, k) {
+        clearMarks(r.items);
+        r.plates.forEach((p, i) => place(p, { ...plateXY(i), o: k <= 1 ? 1 : 0, s: k <= 1 ? 1 : .9, d: k === 0 ? i * 120 : 0 }));
+        r.items.forEach((it, n) => {
+          const gi = Math.floor(n / e), j = n % e, P = plateXY(gi);
+          const inPlate = rows(j, e, per, P.x, P.z, 36);
+          if (k === 0) place(it, { ...inPlate, y: 180, s: .3, o: 0 });
+          else if (k === 1) place(it, { ...inPlate, d: gi * 300 + j * 50 });
+          else place(it, { x: (j - (e - 1) / 2) * arrSp, z: (gi - (g - 1) / 2) * 42, d: n * 18 });
+        });
+        r.eachL.forEach((l, i) => place(l, { ...plateXY(i), y: 70, o: k === 1 ? 1 : 0, d: k === 1 ? 400 + i * 300 : 0 }));
+        r.rowLabels.forEach((l, i) => place(l, { x: ((e - 1) / 2) * arrSp + 50, y: 30, z: (i - (g - 1) / 2) * 42, o: k === 3 ? 1 : 0, d: k === 3 ? 300 + i * 500 : 0 }));
+        place(r.ans, { x: 0, y: 140 + g * 6, z: 0, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 600 + g * 500 : 0 });
+        if (k === 3) for (let gi = 0; gi < g; gi++) later(() => r.items.slice(gi * e, gi * e + e).forEach(x => x.classList.add('glow')), 300 + gi * 500);
+      },
+    };
+  }
+
+  // ---------- division: share t into g groups ----------
+  function div(o) {
+    const { t, g, kind = 'cube', noun = 'blocks', groupNoun = 'groups', color = C.violet } = o;
+    const q = t / g;
+    const per = Math.min(q, g >= 5 ? 2 : g >= 4 ? 3 : 4);
+    const pw = per * 36 + 24, pd = Math.ceil(q / per) * 36 + 24;
+    const gap = 60;
+    const plateX = i => (i - (g - 1) / 2) * (pw + gap);
+    return {
+      span: Math.max(760, g * pw + (g - 1) * gap + 140),
+      steps: o.steps || [
+        { say: `We have ${t} ${plural(t, noun)} to share.`, eq: [`${t}`] },
+        { say: `Make ${g} equal ${groupNoun}.`, eq: [`${t} ÷ ${g}`] },
+        { say: `Share them out one at a time, like dealing cards.`, eq: [`${t} ÷ ${g}`], hold: 3000 + t * 120 },
+        { say: `Each group gets ${q}: ${t} ÷ ${g} = ${q}.`, eq: [`${t} ÷ ${g} = ${q}`] },
+      ],
+      build() {
+        floor();
+        const r = { plates: [], items: [], each: [] };
+        for (let i = 0; i < g; i++) r.plates.push(mat(pw, pd, '#ECE6FF'));
+        for (let i = 0; i < t; i++) r.items.push(item(kind, color));
+        for (let i = 0; i < g; i++) r.each.push(label(`${q}`));
+        r.lt = label(`${t}`); r.ans = label(`${q} each!`, 'big');
+        return r;
+      },
+      apply(r, k) {
+        clearMarks(r.items);
+        r.plates.forEach((p, i) => place(p, { x: plateX(i), z: 110, o: k >= 1 ? 1 : 0, s: k >= 1 ? 1 : .7, d: k === 1 ? i * 150 : 0 }));
+        r.items.forEach((it, n) => {
+          if (k <= 1) place(it, { ...rows(n, t, 10, 0, -130), d: 0 });
+          else { const gi = n % g, j = Math.floor(n / g); place(it, { ...rows(j, q, per, plateX(gi), 110, 36), d: n * 110 }); }
+        });
+        place(r.lt, { x: 0, y: 130, z: -130, o: k <= 1 ? 1 : 0 });
+        r.each.forEach((l, i) => place(l, { x: plateX(i), y: 90, z: 110, o: k === 3 ? 1 : 0, d: k === 3 ? i * 200 : 0 }));
+        place(r.ans, { x: 0, y: 200, z: 0, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 300 + g * 200 : 0 });
+        if (k === 3) glowCount(r.items.filter((_, n) => n % g === 0), 200, 120);
+      },
+    };
+  }
+
+  return { add, sub, mul, div };
+})();
