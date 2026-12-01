@@ -18,7 +18,7 @@ window.Lessons = (() => {
       steps: o.steps || [
         { say: nameA ? `${nameA} has ${a} ${nA}.` : `Here are ${a} ${nA}.`, eq: [`${a}`] },
         { say: nameB ? `${nameB} adds ${b} more ${nB}.` : `Here come ${b} more ${nB}.`, eq: [`${a} + ${b}`] },
-        { say: 'Push them together into one group. Ten-frames help us see groups of 10.', eq: [`${a} + ${b}`] },
+        { say: s > 10 ? 'Push them together into one line. The first row makes a ten.' : 'Push them together into one line.', eq: [`${a} + ${b}`] },
         { say: `Count them all: ${a} + ${b} = ${s}. That’s ${s} ${nS}!`, eq: [`${a} + ${b} = ${s}`] },
       ],
       build() {
