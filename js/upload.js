@@ -46,6 +46,27 @@ window.Upload = (() => {
     return out;
   }
 
+  // Many textbooks print a skill index ("Pages Grouped by Skill"). Read it into sections.
+  function parseSkills(pages) {
+    const sections = [];
+    let cur = null;
+    for (const txt of pages) {
+      if (!/grouped by skill/i.test(txt)) continue;
+      for (let line of txt.split('\n')) {
+        line = line.replace(/\s+/g, ' ').trim();
+        if (!line || /page title|grouped by skill|math learning center|^practice book$/i.test(line)) continue;
+        const letters = line.replace(/[^A-Za-z]/g, '');
+        if (letters.length >= 6 && line === line.toUpperCase() && !/\d/.test(line)) {
+          cur = { name: line.toLowerCase().replace(/(^|[\s(&-])([a-z])/g, (m, s, c) => s + c.toUpperCase()).replace(/\s+,/g, ',').replace(/ (The|And|Of|To|By) /g, m => m.toLowerCase()), pages: [] };
+          sections.push(cur); continue;
+        }
+        const m = line.match(/^(.+?)\s+(\d{1,3})(?:\s+(?:Anytime|Use)\b.*)?$/);
+        if (cur && m && !/^\d/.test(m[1])) cur.pages.push({ title: m[1].replace(/\s*\((challenge[^)]*)\)/i, ' ($1)'), page: +m[2] });
+      }
+    }
+    return sections.filter(s => s.pages.length);
+  }
+
   function analyze(pages) {
     const head = norm(pages.slice(0, 6).join(' '));
     const isSample = head.includes('bridges in mathematics') && head.includes('practice book') && /grade 3/.test(head);
@@ -53,10 +74,10 @@ window.Upload = (() => {
     const ready = Word.LIB.filter(x => all.includes(norm(x.text).slice(0, 60)));
     const readyKeys = ready.map(x => norm(x.text).slice(0, 40));
     const found = findProblems(pages)
-      .filter(p => !readyKeys.some(k => norm(p.text).includes(k.slice(0, 30))))
+      .filter(p => !readyKeys.some(k => norm(p.text).includes(k.slice(0, 30))) && !ready.some(x => norm(x.text).includes(norm(p.text).slice(0, 40))))
       .map(p => ({ ...p, parsed: Word.parse(p.text) }));
-    return { isSample, numPages: pages.length, ready, found };
+    return { isSample, numPages: pages.length, ready, found, sections: parseSkills(pages) };
   }
 
-  return { readPdf, findProblems, analyze };
+  return { readPdf, findProblems, analyze, parseSkills };
 })();

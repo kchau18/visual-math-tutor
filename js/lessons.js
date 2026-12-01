@@ -24,7 +24,8 @@ window.Lessons = (() => {
       build() {
         floor();
         const r = { A: [], B: [] };
-        r.matA = mat(260, 150, '#FFF1C7'); r.matB = mat(260, 150, '#DCEBFF');
+        const fw = n => Math.max(260, Math.ceil(n / 10) * 234 - 34 + 50);
+        r.matA = mat(fw(a), 150, '#FFF1C7'); r.matB = mat(fw(b), 150, '#DCEBFF');
         for (let i = 0; i < a; i++) r.A.push(item(kind, colorA));
         for (let i = 0; i < b; i++) r.B.push(item(kind, colorB));
         if (nameA) r.pA = person(colorA, '#5B3A29', nameA);

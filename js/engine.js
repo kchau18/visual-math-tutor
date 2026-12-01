@@ -104,7 +104,8 @@ window.U = (() => {
       say.textContent = s.say;
       dots.innerHTML = lesson.steps.map((_, i) => `<span class="dot${i <= step ? ' on' : ''}"></span>`).join('');
       const prev = step ? lesson.steps[step - 1].eq : [];
-      eq.innerHTML = s.eq.length ? '<span class="k">Equation</span>' + s.eq.map(t => `<span class="${prev.includes(t) ? '' : 'new'}">${esc(t)}</span>`).join('<span class="k">then</span>') : '<span class="k">The equation builds here</span>';
+      eq.innerHTML = s.eq.map(t => `<span class="${prev.includes(t) ? '' : 'new'}">${esc(t)}</span>`).join('<span class="k">→</span>');
+      eq.hidden = !s.eq.length;
       clearLater();
       lesson.apply(objs, step);
       btn.back.disabled = step === 0; btn.next.disabled = step === lesson.steps.length - 1;
@@ -143,16 +144,15 @@ window.U = (() => {
 
   // HTML for a lesson area (stage + narration + controls)
   const lessonHTML = () => `
-    <div class="stage" role="img" aria-label="3D math scene"><div class="world"></div></div>
-    <div class="panel">
-      <div><p class="say" aria-live="polite"></p><div class="dots"></div></div>
+    <div class="stage" role="img" aria-label="3D math scene"><div class="world"></div><div class="eq" aria-live="polite"></div></div>
+    <div class="bar">
+      <div class="say-wrap"><p class="say" aria-live="polite"></p><div class="dots"></div></div>
       <div class="controls">
-        <button class="c" data-a="back" type="button">◀ Back</button>
+        <button class="c" data-a="back" type="button" aria-label="Previous step">◀</button>
         <button class="c primary" data-a="play" type="button">Play</button>
-        <button class="c" data-a="next" type="button">Next ▶</button>
-        <button class="c" data-a="replay" type="button">Replay</button>
+        <button class="c" data-a="next" type="button" aria-label="Next step">▶</button>
+        <button class="c" data-a="replay" type="button" aria-label="Replay">↺</button>
       </div>
-      <div class="eq"></div>
     </div>`;
 
   let seed = 7;
