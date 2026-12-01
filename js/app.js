@@ -120,7 +120,7 @@
             </div>
           </div>
         </div>
-        <p class="tagline">Flat pages, unfolded into 3D math.</p>
+        <p class="tagline">Turn any math page into a 3D lesson.</p>
         <button class="replay" type="button">Replay</button>
       </div>
       ${library ? `<a class="resume" href="#book"><span>Continue with</span><b>${esc(library.title)}</b></a>` : uploadBox(false)}`;
