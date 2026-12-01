@@ -59,7 +59,7 @@ window.U = (() => {
       return e;
     },
     ball(color) { const e = obj(); sprite(e, 30, 30, `<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><defs><radialGradient id="g${color.slice(1)}" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="${color}"/><stop offset="1" stop-color="${shade(color, .65)}"/></radialGradient></defs><circle cx="15" cy="15" r="14" fill="url(#g${color.slice(1)})"/></svg>`); return e; },
-    coin() { const e = obj(); sprite(e, 30, 30, `<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="#FFC93C" stroke="#D49B12" stroke-width="2"/><text x="15" y="20.5" font-family="Fredoka,Arial,sans-serif" font-weight="700" font-size="15" text-anchor="middle" fill="#8A5A00">$</text></svg>`); return e; },
+    coin(color = '#FFC93C') { const e = obj(); sprite(e, 30, 30, `<svg viewBox="0 0 30 30" width="30" height="30" aria-hidden="true"><circle cx="15" cy="15" r="14" fill="${color}" stroke="${shade(color, .75)}" stroke-width="2"/><text x="15" y="20.5" font-family="Fredoka,Arial,sans-serif" font-weight="700" font-size="15" text-anchor="middle" fill="${shade(color, .45)}">$</text></svg>`); return e; },
     fish(color) {
       const e = obj(); sprite(e, 36, 22, `<svg viewBox="0 0 36 22" width="36" height="22" aria-hidden="true"><path d="M26 11 L36 2 L35 20 Z" fill="${shade(color, .85)}"/><ellipse cx="15" cy="11" rx="14" ry="9" fill="${color}"/><circle cx="8" cy="9" r="2.2" fill="#1F2A5C"/><path d="M15 5q4 6 0 12" stroke="${shade(color, .8)}" stroke-width="1.6" fill="none"/></svg>`); return e;
     },
@@ -90,9 +90,10 @@ window.U = (() => {
     const say = root.querySelector('.say'), eq = root.querySelector('.eq'), dots = root.querySelector('.dots');
     const btn = { back: root.querySelector('[data-a=back]'), play: root.querySelector('[data-a=play]'), next: root.querySelector('[data-a=next]'), replay: root.querySelector('[data-a=replay]') };
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let lesson = null, objs = null, step = 0, playing = false, timer = null, yaw = -14, pitch = -24, scale = 1;
+    let lesson = null, objs = null, step = 0, playing = false, timer = null, scale = 1;
+    const yaw = 0, pitch = -22;
     const camera = () => { w.style.transform = `scale3d(${scale},${scale},${scale}) rotateX(${pitch}deg) rotateY(${yaw}deg)`; };
-    const fit = () => { const span = (lesson && lesson.span) || 1080; scale = Math.min(stage.clientWidth / span, stage.clientHeight / (span * .56)); camera(); };
+    const fit = () => { const span = (lesson && lesson.span) || 1080; scale = Math.min(stage.clientWidth / (span * .94), stage.clientHeight / (span * .54)); camera(); };
     function render() {
       const s = lesson.steps[step];
       say.textContent = s.say;
@@ -123,17 +124,13 @@ window.U = (() => {
     const restart = () => instant(() => { step = 0; render(); });
     btn.replay.addEventListener('click', () => { restart(); playing = true; schedule(); });
     btn.play.addEventListener('click', () => { if (!playing && step === lesson.steps.length - 1) restart(); playing = !playing; schedule(); });
-    let drag = null;
-    stage.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; stage.setPointerCapture(e.pointerId); });
-    stage.addEventListener('pointermove', e => { if (!drag) return; yaw = Math.max(-45, Math.min(45, drag.yaw + (e.clientX - drag.x) * .25)); pitch = Math.max(-45, Math.min(-6, drag.pitch - (e.clientY - drag.y) * .2)); camera(); });
-    stage.addEventListener('pointerup', () => { drag = null; });
     const ro = new ResizeObserver(fit); ro.observe(stage); fit();
     return { load, stop() { clearTimeout(timer); clearLater(); ro.disconnect(); } };
   }
 
   // HTML for a lesson area (stage + narration + controls)
   const lessonHTML = () => `
-    <div class="stage" role="img" aria-label="3D math scene"><div class="world"></div><span class="hint">Drag to turn the scene</span></div>
+    <div class="stage" role="img" aria-label="3D math scene"><div class="world"></div></div>
     <div class="panel">
       <div><p class="say" aria-live="polite"></p><div class="dots"></div></div>
       <div class="controls">
@@ -150,5 +147,7 @@ window.U = (() => {
   const reseed = s => { seed = s; };
   const plural = (n, word) => n === 1 ? word.replace(/s$/, '') : word;
 
-  return { C, shade, esc, obj, place, box, face, floor, label, mat, person, item, tenFrame, rows, SP, player, lessonHTML, later, rnd, reseed, plural };
+  // two groups that are being joined or compared always get clearly different colors
+  const PAIR = { cube: ['#FFC93C', '#4FA3F7'], ball: ['#4FA3F7', '#FF9F43'], apple: ['#FF5A5A', '#3CC6A8'], coin: ['#FFC93C', '#C9D1DE'], kitten: ['#FF9F43', '#9AA3B5'], eraser: ['#9B7BFF', '#FF9F43'] };
+  return { PAIR, C, shade, esc, obj, place, box, face, floor, label, mat, person, item, tenFrame, rows, SP, player, lessonHTML, later, rnd, reseed, plural };
 })();

@@ -9,7 +9,7 @@ Built for the BUS 659 AI startup pitch.
 - **Level 1 – Add & subtract:** pick two numbers. Blocks join in ten-frames, or some are taken away. You can switch the objects to marbles, apples or coins.
 - **Level 2 – Multiply & divide:** equal groups line up into rows to skip-count, and sharing deals items out one at a time.
 - **Level 3 – Word problems:** upload a textbook or homework PDF (or tap **Use the sample workbook**). Unfold reads every page in the browser and finds the word problems: 68 in the sample *Bridges in Mathematics Grade 3 Practice Book*, with 8 ready in 3D (pp. 64, 76 and 111), from one-step up to a two-step challenge. There's also **Type your own**.
-- Every lesson plays step by step, with narration and an equation that builds as it goes. Use **Back / Play / Next / Replay**, and drag the scene to turn it.
+- Every lesson plays step by step, with narration and an equation that builds as it goes. Use **Back / Play / Next / Replay**, and watch it play.
 - **AI scene recipe:** each word problem shows the recipe the app built the scene from.
 
 ## How the AI fits in (and what's simulated)

@@ -66,7 +66,7 @@ window.Word = (() => {
         const o = { fish: [], tags: [] };
         floor();
         o.board = obj(); box(o.board, 500, 310, 14, '#EAF1FF', { radius: 10 });
-        for (let i = 0; i < 84; i++) o.fish.push(item('fish', i >= 80 ? C.orange : (Math.floor(i / 10) % 2 ? C.blue : C.lightBlue)));
+        for (let i = 0; i < 84; i++) o.fish.push(item('fish', i >= 80 ? C.orange : C.blue));
         for (let r = 0; r < 9; r++) o.tags.push(label(r < 8 ? '10' : '4', 'small'));
         o.bin = obj(); const bf = box(o.bin, 130, 70, 100, C.coral, { radius: 8, noTop: true });
         bf.innerHTML = '<div style="font:700 22px/70px Fredoka,system-ui,sans-serif;color:#fff;text-align:center">SOLD</div>';
@@ -113,7 +113,7 @@ window.Word = (() => {
     { id: 'marbles', title: 'Lucia’s marbles', level: 'Add', color: '#FFE08A', page: 64,
       text: 'Lucia had 12 marbles. Her sister gave her 4 more. How many marbles does Lucia have now?',
       recipe: { op: 'add', a: 12, b: 4, object: 'marble', names: ['Lucia', 'Her sister'] },
-      make: () => Lessons.add({ a: 12, b: 4, kind: 'ball', noun: 'marbles', colorA: C.blue, colorB: C.violet, nameA: 'Lucia', nameB: 'Her sister' }) },
+      make: () => Lessons.add({ a: 12, b: 4, kind: 'ball', noun: 'marbles', colorA: C.blue, colorB: C.orange, nameA: 'Lucia', nameB: 'Her sister' }) },
     { id: 'erasers', title: 'Kaylee & Imani’s erasers', level: 'Subtract', color: '#BFEFE3', page: 64,
       text: 'Kaylee has 4 erasers. Imani has 12 erasers. How many more erasers does Imani have than Kaylee?',
       recipe: { op: 'subtract', mode: 'compare', a: 12, b: 4, object: 'eraser', names: ['Imani', 'Kaylee'] },
@@ -135,7 +135,7 @@ window.Word = (() => {
     { id: 'kittens-all', title: 'Larry’s kittens', level: 'Add', color: '#FFE08A', page: 76,
       text: 'One of Larry’s cats had 6 kittens. Another one of his cats had only 2 kittens. How many kittens were there in all?',
       recipe: { op: 'add', a: 6, b: 2, object: 'kitten' },
-      make: () => Lessons.add({ a: 6, b: 2, kind: 'kitten', noun: 'kittens', colorA: C.orange, colorB: '#B8B8C8',
+      make: () => Lessons.add({ a: 6, b: 2, kind: 'kitten', noun: 'kittens', colorA: C.orange, colorB: '#9AA3B5',
         steps: [
           { say: 'One of Larry’s cats had 6 kittens.', eq: ['6'] },
           { say: 'Another cat had 2 kittens.', eq: ['6 + 2'] },
@@ -192,7 +192,7 @@ window.Word = (() => {
     if (op === 'add') {
       if (n1 + n2 > 20) return { error: `${n1} + ${n2} is more than 20. For now, try sums up to 20 so every piece fits on screen.` };
       recipe = { op: 'add', a: n1, b: n2, object: noun, name };
-      lesson = Lessons.add({ a: n1, b: n2, kind, noun, colorA: C.yellow, colorB: C.blue, nameA: name || undefined });
+      lesson = Lessons.add({ a: n1, b: n2, kind, noun, nameA: name || undefined });
     } else if (op === 'subtract' || op === 'compare') {
       if (big > 20) return { error: 'Try numbers up to 20 for subtraction in this prototype.' };
       recipe = { op: 'subtract', mode: op === 'compare' ? 'compare' : 'take_away', a: big, b: small, object: noun, name };

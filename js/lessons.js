@@ -7,7 +7,8 @@ window.Lessons = (() => {
 
   // ---------- addition: a + b ----------
   function add(o) {
-    const { a, b, kind = 'cube', noun = 'blocks', colorA = C.yellow, colorB = C.blue, nameA, nameB } = o;
+    const { a, b, kind = 'cube', noun = 'blocks', nameA, nameB } = o;
+    const [colorA, colorB] = [o.colorA || U.PAIR[kind]?.[0] || C.yellow, o.colorB || U.PAIR[kind]?.[1] || C.blue];
     const s = a + b, nA = plural(a, noun), nB = plural(b, noun), nS = plural(s, noun);
     return {
       span: Math.max(840, 2 * (250 + (Math.ceil(Math.max(a, b) / 10) * 234 - 34) / 2 + 70)),
@@ -23,8 +24,8 @@ window.Lessons = (() => {
         r.matA = mat(260, 150, '#FFF1C7'); r.matB = mat(260, 150, '#DCEBFF');
         for (let i = 0; i < a; i++) r.A.push(item(kind, colorA));
         for (let i = 0; i < b; i++) r.B.push(item(kind, colorB));
-        if (nameA) r.pA = person(C.mint, '#5B3A29', nameA);
-        if (nameB) r.pB = person(C.violet, '#3B2414', nameB);
+        if (nameA) r.pA = person(colorA, '#5B3A29', nameA);
+        if (nameB) r.pB = person(colorB, '#3B2414', nameB);
         r.lA = label(`${a}`); r.lB = label(`+ ${b}`); r.ans = label(`${s} ${nS}!`, 'big');
         return r;
       },
@@ -51,7 +52,8 @@ window.Lessons = (() => {
 
   // ---------- subtraction: take away (a − b) or compare (how many more) ----------
   function sub(o) {
-    const { a, b, kind = 'cube', noun = 'blocks', color = C.mint, mode = 'take', nameA, nameB, awayTo } = o;
+    const { a, b, kind = 'cube', noun = 'blocks', mode = 'take', nameA, nameB, awayTo } = o;
+    const color = o.color || (kind === 'cube' ? C.mint : U.PAIR[kind]?.[0] || C.mint);
     const d = a - b, nA = plural(a, noun), nD = plural(d, noun);
     if (mode === 'compare') return compare(o);
     return {
@@ -92,7 +94,8 @@ window.Lessons = (() => {
   }
 
   function compare(o) {
-    const { a, b, kind = 'cube', noun = 'blocks', nameA = 'Group A', nameB = 'Group B', colorA = C.violet, colorB = C.orange } = o;
+    const { a, b, kind = 'cube', noun = 'blocks', nameA = 'Group A', nameB = 'Group B' } = o;
+    const [colorA, colorB] = [o.colorA || U.PAIR[kind]?.[0] || C.blue, o.colorB || U.PAIR[kind]?.[1] || C.orange];
     const d = a - b;
     const sp = Math.min(44, 760 / a);
     const rowX = (i, n) => (i - (a - 1) / 2) * sp;
@@ -130,7 +133,8 @@ window.Lessons = (() => {
 
   // ---------- multiplication: g groups of e ----------
   function mul(o) {
-    const { g, e, kind = 'cube', noun = 'blocks', groupNoun = 'groups', color = C.coral, unit = '' } = o;
+    const { g, e, kind = 'cube', noun = 'blocks', groupNoun = 'groups', unit = '' } = o;
+    const color = o.color || (kind === 'cube' ? C.coral : U.PAIR[kind]?.[0] || C.coral);
     const t = g * e, per = Math.min(e, e > 6 ? 4 : 3);
     const cols = Math.min(g, 3), prow = Math.ceil(g / cols);
     const pw = per * 36 + 24, pd = Math.ceil(e / per) * 36 + 24;
@@ -138,7 +142,7 @@ window.Lessons = (() => {
     const sum = Array(g).fill(e).join(' + ');
     const arrSp = Math.min(40, 820 / e);
     return {
-      span: Math.max(760, cols * (pw + 60) + 120, e * arrSp + 200),
+      span: Math.max(640, cols * (pw + 60) + 120, e * arrSp + 200),
       steps: o.steps || [
         { say: `There are ${g} ${groupNoun}.`, eq: [] },
         { say: `Each one has ${e} ${plural(e, noun)}. That’s ${g} groups of ${e}.`, eq: g <= 6 ? [sum] : [`${g} groups of ${e}`] },
@@ -175,14 +179,15 @@ window.Lessons = (() => {
 
   // ---------- division: share t into g groups ----------
   function div(o) {
-    const { t, g, kind = 'cube', noun = 'blocks', groupNoun = 'groups', color = C.violet } = o;
+    const { t, g, kind = 'cube', noun = 'blocks', groupNoun = 'groups' } = o;
+    const color = o.color || (kind === 'cube' ? C.violet : U.PAIR[kind]?.[0] || C.violet);
     const q = t / g;
     const per = Math.min(q, g >= 5 ? 2 : g >= 4 ? 3 : 4);
     const pw = per * 36 + 24, pd = Math.ceil(q / per) * 36 + 24;
     const gap = 60;
     const plateX = i => (i - (g - 1) / 2) * (pw + gap);
     return {
-      span: Math.max(760, g * pw + (g - 1) * gap + 140),
+      span: Math.max(640, g * pw + (g - 1) * gap + 140),
       steps: o.steps || [
         { say: `We have ${t} ${plural(t, noun)} to share.`, eq: [`${t}`] },
         { say: `Make ${g} equal ${groupNoun}.`, eq: [`${t} ÷ ${g}`] },
