@@ -38,22 +38,24 @@ window.U = (() => {
     if (opts.radius) for (const f of e.children) f.style.borderRadius = opts.radius + 'px';
     return fr;
   }
+  // flat pictures and labels stay turned toward the viewer when the scene is rotated
+  function bb(e) { const b = document.createElement('div'); b.className = 'bb'; e.appendChild(b); return b; }
   function floor() { const e = obj(); const f = document.createElement('div'); f.className = 'floor'; e.appendChild(f); place(e, {}); return e; }
-  function label(text, cls) { const e = obj(); const l = document.createElement('div'); l.className = 'label ' + (cls || ''); l.textContent = text; e.appendChild(l); e.set = t => { l.textContent = t; }; return e; }
+  function label(text, cls) { const e = obj(); const l = document.createElement('div'); l.className = 'label ' + (cls || ''); l.textContent = text; bb(e).appendChild(l); e.set = t => { l.textContent = t; }; return e; }
   function mat(w, d, color) { const e = obj(); box(e, w, 8, d, color, { radius: 10 }); return e; }
   function person(color, hair, name) {
-    const e = obj();
+    const e = obj(), w = bb(e);
     const s = document.createElement('div'); s.className = 'standee';
     s.innerHTML = `<svg viewBox="0 0 72 122" width="72" height="122" aria-hidden="true">
       <rect x="12" y="52" width="48" height="62" rx="20" fill="${color}"/><rect x="12" y="104" width="48" height="12" rx="6" fill="${shade(color, .8)}"/>
       <circle cx="36" cy="32" r="22" fill="#F6C9A5"/><path d="M14 30c0-14 10-22 22-22s22 8 22 22c-6-6-14-9-22-9s-16 3-22 9z" fill="${hair}"/>
       <circle cx="28" cy="34" r="2.6" fill="#1F2A5C"/><circle cx="44" cy="34" r="2.6" fill="#1F2A5C"/>
       <path d="M29 42q7 6 14 0" stroke="#1F2A5C" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`;
-    e.appendChild(s);
-    const n = document.createElement('div'); n.className = 'name'; n.textContent = name; e.appendChild(n);
+    w.appendChild(s);
+    const n = document.createElement('div'); n.className = 'name'; n.textContent = name; w.appendChild(n);
     return e;
   }
-  function sprite(e, w, h, svg) { const s = document.createElement('div'); s.className = 'sprite'; Object.assign(s.style, { left: -w / 2 + 'px', top: -h + 'px', width: w + 'px', height: h + 'px' }); s.innerHTML = svg; e.appendChild(s); return s; }
+  function sprite(e, w, h, svg) { const s = document.createElement('div'); s.className = 'sprite'; Object.assign(s.style, { left: -w / 2 + 'px', top: -h + 'px', width: w + 'px', height: h + 'px' }); s.innerHTML = svg; bb(e).appendChild(s); return s; }
 
   // ---------- countable items ----------
   const ITEMS = {
@@ -96,8 +98,28 @@ window.U = (() => {
     const btn = { back: root.querySelector('[data-a=back]'), play: root.querySelector('[data-a=play]'), next: root.querySelector('[data-a=next]'), replay: root.querySelector('[data-a=replay]') };
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let lesson = null, objs = null, step = 0, playing = false, timer = null, scale = 1;
-    const yaw = 0, pitch = -22;
-    const camera = () => { w.style.transform = `scale3d(${scale},${scale},${scale}) rotateX(${pitch}deg) rotateY(${yaw}deg)`; };
+    const YAW0 = 0, PITCH0 = -22;
+    let yaw = YAW0, pitch = PITCH0;
+    const camera = () => { w.style.transform = `scale3d(${scale},${scale},${scale}) rotateX(${pitch}deg) rotateY(${yaw}deg)`; w.style.setProperty('--bb', `${-yaw}deg`); };
+    // drag the scene to turn it (and tilt a little); Reset view puts it back
+    const hint = document.createElement('div'); hint.className = 'turn-hint'; hint.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Drag to turn</span>';
+    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'reset-view'; reset.textContent = 'Reset view'; reset.hidden = true;
+    stage.append(hint, reset);
+    let drag = null;
+    stage.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.target.closest('button')) return;
+      drag = { x: e.clientX, y: e.clientY, yaw, pitch }; stage.setPointerCapture(e.pointerId);
+      stage.classList.add('turning'); w.classList.remove('ease-cam');
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!drag) return;
+      yaw = Math.max(-75, Math.min(75, drag.yaw + (e.clientX - drag.x) * .35));
+      pitch = Math.max(-48, Math.min(-6, drag.pitch - (e.clientY - drag.y) * .2));
+      camera(); hint.classList.add('gone'); reset.hidden = Math.abs(yaw - YAW0) < 2 && Math.abs(pitch - PITCH0) < 2;
+    });
+    const end = () => { drag = null; stage.classList.remove('turning'); };
+    stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+    reset.addEventListener('click', () => { w.classList.add('ease-cam'); yaw = YAW0; pitch = PITCH0; camera(); reset.hidden = true; });
     const fit = () => { const span = (lesson && lesson.span) || 1080; scale = Math.min(stage.clientWidth / (span * .94), stage.clientHeight / (span * .54)); camera(); };
     function render() {
       const s = lesson.steps[step];

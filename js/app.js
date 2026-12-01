@@ -21,6 +21,15 @@
   // library = the file the user uploaded this session (or the sample workbook)
   let library = null; // { title, numPages, total, sections:[{name,pages:[{title,page}]}], ready:[LIB], found:[{text,page,pdfPage,parsed}], isSample }
   let lastSection = null;
+  // a photo of homework. Prototype: the sample photo's problems are pre-read (the full app sends photos to a vision model).
+  let photo = null;
+  const SAMPLE_PHOTO_BYTES = 81751; // size of assets/sample-homework.jpg
+  const PHOTO_PROBLEMS = [
+    { n: 1, text: '8 + 6', op: 'add', a: 8, b: 6, box: [19.7, 35.3, 30.6, 11.8] },
+    { n: 2, text: '15 − 7', op: 'sub', a: 15, b: 7, box: [51.8, 33.6, 33.4, 11.9] },
+    { n: 3, text: '3 × 5', op: 'mul', a: 3, b: 5, box: [19.8, 54.3, 31, 12.1] },
+    { n: 4, text: '24 ÷ 4', op: 'div', a: 24, b: 4, box: [52.4, 52.5, 33.9, 12.2] },
+  ];
   const useSample = () => {
     const S = window.SAMPLE_BOOK;
     library = { title: S.title, numPages: S.pages, total: S.problems, sections: S.sections, ready: Word.LIB, found: [], isSample: true };
@@ -43,13 +52,13 @@
       <div class="upload${compact ? ' compact' : ''}" id="upload">
         <div class="up-text">
           <h2>${compact ? 'Upload a different file' : 'Upload a textbook or homework'}</h2>
-          <p class="sub" id="upStatus">${compact ? 'PDF files work in this prototype.' : 'Unfold reads every page, sorts it into sections, and turns the problems into 3D scenes.'}</p>
+          <p class="sub" id="upStatus">${compact ? 'PDFs and photos of homework.' : 'Unfold reads every page, sorts it into sections, and turns the problems into 3D scenes.'}</p>
           <div class="progress" id="upBar" hidden><span></span></div>
         </div>
         <div class="up-actions">
-          <label class="go" for="file" role="button" tabindex="0">Upload PDF</label>
+          <label class="go" for="file" role="button" tabindex="0">Upload PDF or photo</label>
           <input type="file" id="file" accept="application/pdf,image/*" hidden>
-          ${compact ? '' : '<button class="pill" type="button" id="sample">Try the sample workbook</button>'}
+          ${compact ? '' : '<button class="pill" type="button" id="sample">Try the sample workbook</button><button class="pill" type="button" id="samplePhoto">Try a homework photo</button>'}
         </div>
       </div>`;
   }
@@ -57,9 +66,12 @@
     const status = $('upStatus'), bar = $('upBar'), up = $('upload');
     async function handle(file) {
       if (!file) return;
-      if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) {
-        status.textContent = 'Photos of homework: in the full app, AI reads the photo. This prototype reads PDF files.'; return;
+      if (/^image\//.test(file.type)) {
+        if (photo && photo.url) URL.revokeObjectURL(photo.url);
+        photo = { url: URL.createObjectURL(file), name: file.name, sample: file.size === SAMPLE_PHOTO_BYTES };
+        if (location.hash === '#photo') route(); else go('photo'); return;
       }
+      if (!/pdf$/i.test(file.type) && !/\.pdf$/i.test(file.name)) { status.textContent = 'Upload a PDF or a photo (JPG or PNG).'; return; }
       status.textContent = `Reading ${file.name}…`; bar.hidden = false;
       try {
         const pages = await Upload.readPdf(file, (i, n) => { bar.firstElementChild.style.width = Math.round(i / n * 100) + '%'; status.textContent = `Reading page ${i} of ${n}…`; });
@@ -78,6 +90,7 @@
     up.addEventListener('dragleave', () => up.classList.remove('drag'));
     up.addEventListener('drop', e => { e.preventDefault(); up.classList.remove('drag'); handle(e.dataTransfer.files[0]); });
     if ($('sample')) $('sample').addEventListener('click', () => { useSample(); if (location.hash === '#book') route(); else go('book'); });
+    if ($('samplePhoto')) $('samplePhoto').addEventListener('click', () => { photo = { url: 'assets/sample-homework.jpg', name: 'Homework photo', sample: true }; go('photo'); });
   }
   // a file without a skill index: make sections from the problems themselves
   function groupByOperation(found) {
@@ -202,6 +215,33 @@
       ${library.isSample && !library.found.length ? '<p class="note">Upload the workbook PDF to see every word problem on these pages. 3D scenes are ready for the ones marked “Watch in 3D”.</p>' : ''}`;
   }
 
+  // ---------- a photo of homework ----------
+  function photoPage() {
+    if (!photo) { go('book'); return; }
+    const OPN = { add: 'Addition', sub: 'Subtraction', mul: 'Multiplication', div: 'Division' };
+    app.innerHTML = `
+      <a class="back" href="#book">← My book</a>
+      <div class="head"><div><h1>Homework photo</h1><p class="sub" id="phStatus">Reading your photo…</p></div></div>
+      <div class="photo-wrap">
+        <div class="photo scanning" id="photo"><img src="${esc(photo.url)}" alt="Uploaded homework photo"><div class="scan"></div>
+          ${photo.sample ? PHOTO_PROBLEMS.map(p => `<span class="hit" style="left:${p.box[0]}%;top:${p.box[1]}%;width:${p.box[2]}%;height:${p.box[3]}%"><b>${p.n}</b></span>`).join('') : ''}</div>
+        <div class="found-list" id="phList"></div>
+      </div>`;
+    const t = setTimeout(() => {
+      const box = $('photo'); if (!box) return;
+      box.classList.remove('scanning');
+      if (!photo.sample) {
+        $('phStatus').textContent = 'In the full app, an AI vision model reads any photo. This prototype can read the sample homework photo.'; return;
+      }
+      box.classList.add('found');
+      $('phStatus').textContent = `Found ${PHOTO_PROBLEMS.length} problems. Pick one to see it in 3D.`;
+      $('phList').innerHTML = PHOTO_PROBLEMS.map((p, i) => `
+        <a class="fp" href="#practice-${p.op}-${p.a}-${p.b}" style="--d:${i * 160}ms"><span class="num">${p.n}</span>
+          <span class="t"><b>${esc(p.text)}</b><small>${OPN[p.op]}</small></span><span class="w">Watch in 3D</span></a>`).join('');
+    }, 2600);
+    current = { stop() { clearTimeout(t); } };
+  }
+
   // ---------- one problem in 3D ----------
   function lessonShell(backHref, backText, problem, src) {
     app.innerHTML = `
@@ -280,9 +320,11 @@
   const KINDS = [['cube', 'Blocks'], ['ball', 'Marbles'], ['apple', 'Apples'], ['coin', 'Coins']];
   const val = (f, v) => typeof f === 'function' ? f(v) : f;
 
-  function practicePage(key) {
+  function practicePage(key, preset) {
     const op = OPS[key] || OPS.add; key = OPS[key] ? key : 'add';
     const v = { ...op.vals };
+    if (preset && preset.length === 2 && preset.every(n => Number.isFinite(n))) { v.a = preset[0]; v.b = preset[1]; }
+    for (const g of op.fields) v[g.k] = Math.max(val(g.min, v), Math.min(val(g.max, v), v[g.k]));
     let kind = 'cube';
     app.innerHTML = `
       <div class="head"><div><h1>Practice</h1><p class="sub">${op.intro}</p></div>
@@ -330,7 +372,7 @@
     if (current && current.stop) current.stop();
     current = null;
     const h = (location.hash || '#home').slice(1);
-    const tab = h.startsWith('practice') ? 'practice' : ['book', 'own'].includes(h) || /^(section|p|f)-/.test(h) ? 'book' : h;
+    const tab = h.startsWith('practice') ? 'practice' : ['book', 'own', 'photo'].includes(h) || /^(section|p|f)-/.test(h) ? 'book' : h;
     document.querySelectorAll('.nav a').forEach(a => a.toggleAttribute('aria-current', a.dataset.tab === tab));
     document.querySelectorAll('.nav a[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
     if (h === 'book') bookPage();
@@ -338,7 +380,8 @@
     else if (h.startsWith('p-')) problemPage(h.slice(2));
     else if (h.startsWith('f-')) foundPage(+h.slice(2));
     else if (h === 'own') ownPage();
-    else if (h.startsWith('practice')) practicePage(h.split('-')[1]);
+    else if (h.startsWith('practice')) { const parts = h.split('-'); practicePage(parts[1], parts.length > 2 ? parts.slice(2).map(Number) : null); }
+    else if (h === 'photo') photoPage();
     else if (h === 'how') howPage();
     else home();
     window.scrollTo(0, 0);
