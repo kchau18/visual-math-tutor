@@ -55,11 +55,11 @@ window.Word = (() => {
   // ---------- custom scene: pet shop fish (p. 111 challenge) ----------
   function fishScene() {
     return {
-      span: 1100,
+      span: 1300,
       steps: [
-        { say: 'The pet shop got 84 fish. Here they come: 8 rows of ten, plus 4 more.', eq: ['84 = 80 + 4'], hold: 5200 },
+        { say: 'The pet shop got 84 fish. Here they come: 8 rows of ten, plus 4 more.', eq: ['84 = 80 + 4'], hold: 6200 },
         { say: 'They sold 34 fish right away: 3 rows of ten and 4 ones swim out of the shop.', eq: ['84 − 34 = 50'], hold: 5000 },
-        { say: 'Now share the 50 fish that are left between 2 tanks, one at a time.', eq: ['84 − 34 = 50', '50 ÷ 2'], hold: 6000 },
+        { say: 'Now share the 50 fish that are left between 2 tanks, one at a time.', eq: ['84 − 34 = 50', '50 ÷ 2'], hold: 7600 },
         { say: 'Each tank has 25 fish!', eq: ['(84 − 34) ÷ 2 = 25'] },
       ],
       build() {
@@ -84,7 +84,7 @@ window.Word = (() => {
       apply(o, k) {
         const rowY = r => 300 - r * 31;
         place(o.board, { z: -40, o: k <= 1 ? 1 : 0, s: k <= 1 ? 1 : .9 });
-        o.tags.forEach((t, r) => place(t, { x: -290, y: rowY(r) - 8, z: -30, o: k === 0 || (k === 1 && r < 5) ? 1 : 0, d: k === 0 ? 1800 : 0 }));
+        o.tags.forEach((t, r) => place(t, { x: -290, y: rowY(r) - 8, z: -30, o: k === 0 || (k === 1 && r < 5) ? 1 : 0, d: k === 0 ? 2600 : 0 }));
         place(o.bin, { o: 0 });
         o.tanks.forEach((t, i) => place(t, { x: i ? 215 : -215, o: k >= 2 ? 1 : 0, s: k >= 2 ? 1 : .7, d: k >= 2 ? i * 150 : 0 }));
         let kept = 0;
@@ -93,20 +93,20 @@ window.Word = (() => {
           const onBoard = { x: (col - 4.5) * 44, y: rowY(r) - 22, z: -26 };
           f.classList.remove('inTank');
           if (k < 0) place(f, { ...onBoard, x: onBoard.x - 1100, ry: 180 });                 // waiting off-stage
-          else if (k === 0) arrive(f, 'fish', { ...onBoard, ry: 180 }, r * 220 + col * 35, -1); // swim in, row by row
+          else if (k === 0) arrive(f, 'fish', { ...onBoard, ry: 180 }, r * 320 + col * 45, -1); // swim in, row by row
           else if (sold) {
-            if (k === 1) leave(f, 'fish', onBoard, (i - 50) * 30, 1);                       // sold fish swim out
+            if (k === 1) leave(f, 'fish', onBoard, (i - 50) * 45, 1);                       // sold fish swim out
             else place(f, { ...onBoard, x: onBoard.x + 1000, ry: 180 });
           } else if (k === 1) place(f, { ...onBoard, ry: 180 });
           else {
             const n = kept, tank = n % 2, idx = Math.floor(n / 2), c = idx % 5, rr = Math.floor(idx / 5);
             const inTank = { x: (tank ? 215 : -215) + (c - 2) * 44 + (rr % 2 ? 10 : -10), y: 18 + rr * 35, z: 0, ry: tank ? 180 : 0 };
-            if (k === 2) arrive(f, 'fish', inTank, 400 + n * 60, tank ? -1 : 1); else place(f, inTank);
+            if (k === 2) arrive(f, 'fish', inTank, 500 + n * 90, tank ? -1 : 1); else place(f, inTank);
             f.classList.add('inTank');
           }
           if (!sold) kept++;
         });
-        place(o.l84, { y: 360, z: -40, o: k === 0 ? 1 : 0, d: k === 0 ? 2400 : 0 });
+        place(o.l84, { x: 330, y: 300, z: -30, o: k === 0 ? 1 : 0, d: k === 0 ? 3400 : 0 });
         place(o.lsold, { x: 400, y: 200, z: 40, o: k === 1 ? 1 : 0, d: k === 1 ? 600 : 0 });
         place(o.l50, { y: 285, o: k === 2 ? 1 : 0, d: k === 2 ? 600 : 0 });
         o.l25.forEach((l, i) => place(l, { x: i ? 215 : -215, y: 270, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 300 + i * 250 : 0 }));

@@ -85,22 +85,31 @@ window.U = (() => {
     const f = Math.floor(i / 10), r = Math.floor((i % 10) / 5), c = i % 5;
     return { x: x0 + f * (fw + gap) + c * SP, z: cz - SP / 2 + r * SP };
   }
-  // rows of `per`, centred
-  function rows(i, n, per, cx, cz, sp = SP) {
+  // rows of `per`, centred; rows sit further apart in depth so each row reads clearly from the front
+  function rows(i, n, per, cx, cz, sp = SP, zsp = 76) {
     const r = Math.floor(i / per), c = i % per, cols = Math.min(per, n), nr = Math.ceil(n / per);
-    return { x: cx + (c - (cols - 1) / 2) * sp, z: cz + (r - (nr - 1) / 2) * sp };
+    return { x: cx + (c - (cols - 1) / 2) * sp, z: cz + (r - (nr - 1) / 2) * zsp };
+  }
+  // a counting line: rows of 10 with a small gap after every 5, extra rows behind
+  const LG = 18, LZ = 78;
+  const lineW = n => Math.min(n, 10) * SP + (Math.min(n, 10) > 5 ? LG : 0);
+  function line(i, n, cx, cz) {
+    const r = Math.floor(i / 10), c = i % 10, cols = Math.min(n, 10), nr = Math.ceil(n / 10);
+    const x = c * SP + (c >= 5 ? LG : 0), w = (cols - 1) * SP + (cols > 5 ? LG : 0);
+    return { x: cx - w / 2 + x, z: cz - (nr - 1 - r) * LZ };
   }
 
   // ---------- player ----------
+  const PACE = 1.4; // how long each step stays on screen (1 = original speed)
   function player(root, opts = {}) {
     const stage = root.querySelector('.stage'), w = root.querySelector('.world');
     const say = root.querySelector('.say'), eq = root.querySelector('.eq'), dots = root.querySelector('.dots');
     const btn = { back: root.querySelector('[data-a=back]'), play: root.querySelector('[data-a=play]'), next: root.querySelector('[data-a=next]'), replay: root.querySelector('[data-a=replay]') };
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     let lesson = null, objs = null, step = 0, playing = false, timer = null, scale = 1;
-    const YAW0 = 0, PITCH0 = -22;
+    const YAW0 = 0, PITCH0 = -36;
     let yaw = YAW0, pitch = PITCH0;
-    const camera = () => { w.style.transform = `scale3d(${scale},${scale},${scale}) rotateX(${pitch}deg) rotateY(${yaw}deg)`; w.style.setProperty('--bb', `${-yaw}deg`); };
+    const camera = () => { w.style.transform = `scale3d(${scale},${scale},${scale}) rotateX(${pitch}deg) rotateY(${yaw}deg)`; w.style.setProperty('--bb', `${-yaw}deg`); w.style.setProperty('--inv', 1 / scale); };
     // drag the scene to turn it (and tilt a little); Reset view puts it back
     const hint = document.createElement('div'); hint.className = 'turn-hint'; hint.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M18 3v4h-4M6 21v-4h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Drag to turn</span>';
     const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'reset-view'; reset.textContent = 'Reset view'; reset.hidden = true;
@@ -120,7 +129,7 @@ window.U = (() => {
     const end = () => { drag = null; stage.classList.remove('turning'); };
     stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
     reset.addEventListener('click', () => { w.classList.add('ease-cam'); yaw = YAW0; pitch = PITCH0; camera(); reset.hidden = true; });
-    const fit = () => { const span = (lesson && lesson.span) || 1080; scale = Math.min(stage.clientWidth / (span * .94), stage.clientHeight / (span * .54)); camera(); };
+    const fit = () => { const span = (lesson && lesson.span) || 1080; scale = Math.min(stage.clientWidth / (span * .86), stage.clientHeight / (span * .54)); camera(); };
     function render() {
       const s = lesson.steps[step];
       say.textContent = s.say;
@@ -138,7 +147,7 @@ window.U = (() => {
       if (!playing) return;
       timer = setTimeout(() => {
         if (step < lesson.steps.length - 1) { step++; render(); schedule(); } else { playing = false; btn.play.textContent = 'Play'; }
-      }, lesson.steps[step].hold || (step === 0 ? 3400 : 4600));
+      }, (lesson.steps[step].hold || (step === 0 ? 3600 : 4600)) * PACE);
     }
     function instant(fn) { w.classList.add('instant'); fn(); requestAnimationFrame(() => requestAnimationFrame(() => w.classList.remove('instant'))); }
     function load(l, autoplay = !reduce) {
@@ -186,12 +195,12 @@ window.U = (() => {
   // ---------- themed movement ----------
   // how each kind of object arrives: swim, roll, hop, spin-drop, fall, or drop
   const MOVE = {
-    fish:   { from: (t, side) => ({ ...t, x: t.x + side * 1000, ry: side < 0 ? 180 : 0 }), cls: 'm-swim', dur: 1700, ease: 'cubic-bezier(.25,.6,.4,1)', face: side => side < 0 ? 180 : 0 },
-    ball:   { from: (t, side) => ({ ...t, x: t.x + side * 900 }), cls: 'm-roll', dur: 1400, ease: 'cubic-bezier(.2,.7,.3,1)' },
-    kitten: { from: (t, side) => ({ ...t, x: t.x + side * 900, ry: side < 0 ? 180 : 0 }), cls: 'm-hop', dur: 1500, ease: 'linear', face: side => side < 0 ? 180 : 0 },
-    coin:   { from: t => ({ ...t, y: (t.y || 0) + 340 }), cls: 'm-spin', dur: 1000, ease: 'cubic-bezier(.5,0,.9,.6)', land: true },
-    apple:  { from: t => ({ ...t, y: (t.y || 0) + 340 }), cls: '', dur: 750, ease: 'cubic-bezier(.55,0,1,.5)', land: true },
-    cube:   { from: t => ({ ...t, y: (t.y || 0) + 300, o: 0 }), cls: '', dur: 900, ease: 'cubic-bezier(.34,1.5,.6,1)' },
+    fish:   { from: (t, side) => ({ ...t, x: t.x + side * 1000, ry: side < 0 ? 180 : 0 }), cls: 'm-swim', dur: 2300, ease: 'cubic-bezier(.25,.6,.4,1)', face: side => side < 0 ? 180 : 0 },
+    ball:   { from: (t, side) => ({ ...t, x: t.x + side * 900 }), cls: 'm-roll', dur: 1800, ease: 'cubic-bezier(.2,.7,.3,1)' },
+    kitten: { from: (t, side) => ({ ...t, x: t.x + side * 900, ry: side < 0 ? 180 : 0 }), cls: 'm-hop', dur: 1900, ease: 'linear', face: side => side < 0 ? 180 : 0 },
+    coin:   { from: t => ({ ...t, y: (t.y || 0) + 340 }), cls: 'm-spin', dur: 1300, ease: 'cubic-bezier(.5,0,.9,.6)', land: true },
+    apple:  { from: t => ({ ...t, y: (t.y || 0) + 340 }), cls: '', dur: 950, ease: 'cubic-bezier(.55,0,1,.5)', land: true },
+    cube:   { from: t => ({ ...t, y: (t.y || 0) + 300, o: 0 }), cls: '', dur: 1150, ease: 'cubic-bezier(.34,1.35,.6,1)' },
   };
   const moveOf = kind => MOVE[kind] || MOVE.cube;
   // where an item waits before it arrives
@@ -223,5 +232,5 @@ window.U = (() => {
 
   // two groups that are being joined or compared always get clearly different colors
   const PAIR = { cube: ['#FFC93C', '#4FA3F7'], ball: ['#4FA3F7', '#FF9F43'], apple: ['#FF5A5A', '#3CC6A8'], coin: ['#FFC93C', '#C9D1DE'], kitten: ['#FF9F43', '#9AA3B5'], eraser: ['#9B7BFF', '#FF9F43'] };
-  return { MOVE, startAt, arrive, leave, tree, PAIR, C, shade, esc, obj, place, box, face, floor, label, mat, person, item, tenFrame, rows, SP, player, lessonHTML, later, rnd, reseed, plural };
+  return { line, lineW, MOVE, startAt, arrive, leave, tree, PAIR, C, shade, esc, obj, place, box, face, floor, label, mat, person, item, tenFrame, rows, SP, player, lessonHTML, later, rnd, reseed, plural };
 })();
