@@ -100,7 +100,7 @@ window.U = (() => {
   }
 
   // ---------- player ----------
-  const PACE = 1.2; // how long each step stays on screen (1 = original speed)
+  const PACE = 1.0; // how long each step stays on screen (1 = original speed)
   function player(root, opts = {}) {
     const stage = root.querySelector('.stage'), w = root.querySelector('.world');
     const say = root.querySelector('.say'), eq = root.querySelector('.eq'), dots = root.querySelector('.dots');
