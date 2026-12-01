@@ -157,4 +157,15 @@ pre { overflow-x: auto; margin: 8px 0 0; font: 13px/1.5 ui-monospace, Menlo, Con
 .note { font-size: 13px; color: var(--muted); margin: 0; }
 @media (max-width: 860px) { .wp { grid-template-columns: 1fr; } .wp-list { flex-direction: row; overflow-x: auto; scroll-snap-type: x mandatory; } .wp-item { flex: 0 0 240px; scroll-snap-align: start; } }
 @media (max-width: 600px) { .panel { grid-template-columns: 1fr; } .controls { justify-content: flex-start; } .picker .go { margin-left: 0; } }
-@media (prefers-reduced-motion: reduce) { .obj, .intro .mover, .intro .scene, .cf, .cf .ic { transition: none !important; } .swim .inTank .sprite { animation: none; } }
+/* themed movement */
+.m-swim .sprite { animation: swim .32s ease-in-out infinite alternate; }
+@keyframes swim { from { transform: translateY(-3px) rotate(-7deg); } to { transform: translateY(3px) rotate(7deg); } }
+.m-roll .sprite { animation: roll .45s linear infinite; }
+@keyframes roll { to { transform: rotate(360deg); } }
+.m-hop .sprite { animation: hop .38s ease-in-out infinite; }
+@keyframes hop { 50% { transform: translateY(-22px); } }
+.m-spin .sprite { animation: spin .35s linear infinite; }
+@keyframes spin { to { transform: rotateY(360deg); } }
+.m-land .sprite { animation: land .5s ease-out; }
+@keyframes land { 30% { transform: translateY(-14px) scaleY(1.05); } 55% { transform: translateY(0) scaleY(.88); } 75% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .obj, .intro .mover, .intro .scene, .cf, .cf .ic { transition: none !important; } .swim .inTank .sprite, .m-swim .sprite, .m-roll .sprite, .m-hop .sprite, .m-spin .sprite, .m-land .sprite { animation: none; } }

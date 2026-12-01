@@ -281,7 +281,7 @@
     document.querySelectorAll('.nav .pill').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + h.split('-')[0]));
     document.querySelectorAll('.nav .pill[aria-current]').forEach(a => a.setAttribute('aria-current', 'page'));
     if (OPS[h]) opPage(h);
-    else if (h === 'word' || h.startsWith('word-')) wordPage(h.split('-')[1]);
+    else if (h === 'word' || h.startsWith('word-')) wordPage(h.startsWith('word-') ? h.slice(5) : null);
     else if (h === 'how') howPage();
     else home();
     window.scrollTo(0, 0);

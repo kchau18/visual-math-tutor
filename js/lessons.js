@@ -1,7 +1,10 @@
 /* Lessons for + − × ÷. Each returns { steps, build(), apply(objs, step) }.
    Options let word problems reuse them with their own nouns, names and objects. */
 window.Lessons = (() => {
-  const { C, place, floor, label, mat, person, item, tenFrame, rows, later, plural } = U;
+  const { C, place, floor, label, mat, person, item, tenFrame, rows, later, plural, arrive, leave, startAt, tree } = U;
+  // where an item waits before it arrives (apples hang on a tree; others wait off-stage)
+  const waitAt = (tr, kind, i, n, t, side) => (kind === 'apple' && tr) ? { ...tr.spots(n)[i] } : startAt(kind, t, side);
+  const at = (e, t, extra = {}) => place(e, { ...t, ry: e._ry || 0, ...extra });
   const glowCount = (list, start = 300, gap = 140) => list.forEach((e, i) => later(() => e.classList.add('glow'), start + i * gap));
   const clearMarks = list => list.forEach(e => e.classList.remove('glow', 'out'));
 
@@ -11,7 +14,7 @@ window.Lessons = (() => {
     const [colorA, colorB] = [o.colorA || U.PAIR[kind]?.[0] || C.yellow, o.colorB || U.PAIR[kind]?.[1] || C.blue];
     const s = a + b, nA = plural(a, noun), nB = plural(b, noun), nS = plural(s, noun);
     return {
-      span: Math.max(840, 2 * (250 + (Math.ceil(Math.max(a, b) / 10) * 234 - 34) / 2 + 70)),
+      span: Math.max(kind === 'apple' ? 1000 : 840, 2 * (250 + (Math.ceil(Math.max(a, b) / 10) * 234 - 34) / 2 + 70)),
       steps: o.steps || [
         { say: nameA ? `${nameA} has ${a} ${nA}.` : `Here are ${a} ${nA}.`, eq: [`${a}`] },
         { say: nameB ? `${nameB} adds ${b} more ${nB}.` : `Here come ${b} more ${nB}.`, eq: [`${a} + ${b}`] },
@@ -26,24 +29,33 @@ window.Lessons = (() => {
         for (let i = 0; i < b; i++) r.B.push(item(kind, colorB));
         if (nameA) r.pA = person(colorA, '#5B3A29', nameA);
         if (nameB) r.pB = person(colorB, '#3B2414', nameB);
+        if (kind === 'apple') { r.trA = tree(-250, -210); r.trB = tree(250, -210); }
         r.lA = label(`${a}`); r.lB = label(`+ ${b}`); r.ans = label(`${s} ${nS}!`, 'big');
         return r;
       },
+      pre(r) { this.apply(r, -1); },
       apply(r, k) {
         clearMarks([...r.A, ...r.B]);
         const together = k >= 2;
         place(r.matA, { x: -250, z: 0, o: together ? 0 : 1 });
         place(r.matB, { x: 250, z: 0, o: k >= 1 && !together ? 1 : 0, s: k >= 1 ? 1 : .8 });
-        if (r.pA) place(r.pA, { x: -250, z: -130, o: together ? .35 : 1 });
-        if (r.pB) place(r.pB, { x: 250, z: -130, o: k === 0 ? 0 : together ? .35 : 1 });
-        r.A.forEach((e, i) => place(e, { ...(together ? tenFrame(i, s, 0, 20) : tenFrame(i, a, -250, 0)), d: together ? i * 40 : 0 }));
-        r.B.forEach((e, i) => {
-          if (k === 0) place(e, { ...tenFrame(i, b, 250, 0), y: 200, s: .3, o: 0 });
-          else if (!together) place(e, { ...tenFrame(i, b, 250, 0), d: i * 90 });
-          else place(e, { ...tenFrame(a + i, s, 0, 20), d: 400 + i * 60 });
+        if (r.pA) place(r.pA, { x: r.trA ? -390 : -250, z: r.trA ? -60 : -130, o: together ? .35 : 1 });
+        if (r.pB) place(r.pB, { x: r.trB ? 390 : 250, z: r.trB ? -60 : -130, o: k <= 0 ? 0 : together ? .35 : 1 });
+        if (r.trA) { place(r.trA, { x: -250, z: -210, o: together ? 0 : 1 }); place(r.trB, { x: 250, z: -210, o: together ? 0 : 1 }); }
+        r.A.forEach((e, i) => {
+          const t = together ? tenFrame(i, s, 0, 20) : tenFrame(i, a, -250, 0);
+          if (k < 0) place(e, waitAt(r.trA, kind, i, a, t, -1));
+          else if (k === 0) arrive(e, kind, t, i * 110, -1);
+          else at(e, t, { d: together ? i * 40 : 0 });
         });
-        place(r.lA, { x: -250 + (nameA ? 90 : 0), y: nameA ? 150 : 110, z: 0, o: k <= 1 ? 1 : 0 });
-        place(r.lB, { x: 250 + (nameB ? 90 : 0), y: nameB ? 150 : 110, z: 0, o: k === 1 ? 1 : 0, d: k === 1 ? 600 : 0 });
+        r.B.forEach((e, i) => {
+          const t = together ? tenFrame(a + i, s, 0, 20) : tenFrame(i, b, 250, 0);
+          if (k <= 0) place(e, waitAt(r.trB, kind, i, b, t, 1));
+          else if (k === 1) arrive(e, kind, t, i * 110, 1);
+          else at(e, t, { d: 400 + i * 60 });
+        });
+        place(r.lA, { x: -250 + (nameA ? 90 : 0), y: nameA ? 150 : 110, z: 0, o: k === 0 || k === 1 ? 1 : 0, d: k === 0 ? 400 + a * 110 : 0 });
+        place(r.lB, { x: 250 + (nameB ? 90 : 0), y: nameB ? 150 : 110, z: 0, o: k === 1 ? 1 : 0, d: k === 1 ? 400 + b * 110 : 0 });
         place(r.ans, { x: 0, y: 150, z: 20, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 400 + s * 140 : 0 });
         if (k === 3) glowCount([...r.A, ...r.B]);
       },
@@ -71,22 +83,32 @@ window.Lessons = (() => {
         for (let i = 0; i < a; i++) r.A.push(item(kind, color));
         if (nameA) r.pA = person(C.blue, '#3B2414', nameA);
         if (awayTo) r.pB = person(C.coral, '#2B1A10', awayTo.replace(/^(her|his|their|the)\s+/i, '').replace(/^./, c => c.toUpperCase()));
+        if (kind === 'apple') r.tr = tree(-20, -230);
         r.lA = label(`${a}`); r.lB = label(`− ${b}`); r.ans = label(`${d} left!`, 'big');
         return r;
       },
+      pre(r) { this.apply(r, -1); },
       apply(r, k) {
         clearMarks(r.A);
-        place(r.tray, { x: 330, z: 40, o: k >= 1 ? 1 : 0, s: k >= 1 ? 1 : .8 });
+        const swimAway = kind === 'fish';
+        if (r.tr) place(r.tr, { x: -20, z: -230 });
+        place(r.tray, { x: 330, z: 40, o: k >= 1 && !swimAway ? 1 : 0, s: k >= 1 ? 1 : .8 });
         if (r.pA) place(r.pA, { x: -330, z: -60 });
         if (r.pB) place(r.pB, { x: 330, z: -90, o: k >= 1 ? 1 : 0 });
         r.A.forEach((e, i) => {
-          const leaving = i >= d;
-          if (leaving && k >= 2) place(e, { ...tenFrame(i - d, b, 330, 40), y: 9, s: .9, d: (i - d) * 110 });
-          else place(e, { ...tenFrame(i, a, -20, 20), y: leaving && k === 1 ? 26 : 0, d: leaving && k === 1 ? (i - d) * 80 : 0 });
+          const leaving = i >= d, home = tenFrame(i, a, -20, 20), tray = { ...tenFrame(i - d, b, 330, 40), y: 9 };
+          if (k < 0) place(e, waitAt(r.tr, kind, i, a, home, -1));
+          else if (k === 0) arrive(e, kind, home, i * 110, -1);
+          else if (leaving && k >= 2) {
+            if (swimAway) leave(e, kind, home, (i - d) * 150, 1);          // fish swim off-stage
+            else if (kind === 'kitten' || kind === 'ball') arrive(e, kind, tray, (i - d) * 180, -1); // hop / roll over
+            else at(e, tray, { s: .9, d: (i - d) * 110 });
+          }
+          else at(e, { ...home, y: leaving && k === 1 ? 26 : 0 }, { d: leaving && k === 1 ? (i - d) * 80 : 0 });
           if (leaving && k >= 1) e.classList.add('out');
         });
-        place(r.lA, { x: -20, y: 130, z: 0, o: k === 0 ? 1 : 0 });
-        place(r.lB, { x: 330, y: 120, z: 40, o: k === 1 || k === 2 ? 1 : 0 });
+        place(r.lA, { x: -20, y: 130, z: 0, o: k === 0 ? 1 : 0, d: k === 0 ? 400 + a * 110 : 0 });
+        place(r.lB, { x: swimAway ? 360 : 330, y: 120, z: 40, o: k === 1 || k === 2 ? 1 : 0 });
         place(r.ans, { x: -20, y: 150, z: 20, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 400 + d * 140 : 0 });
         if (k === 3) glowCount(r.A.slice(0, d));
       },
@@ -116,14 +138,23 @@ window.Lessons = (() => {
         r.lA = label(`${a}`); r.lB = label(`${b}`); r.ans = label(`${d} more!`, 'big');
         return r;
       },
+      pre(r) { this.apply(r, -1); },
       apply(r, k) {
         clearMarks([...r.A, ...r.B]);
         const x0 = rowX(0);
         place(r.pA, { x: x0 - 90, z: -60 });
         place(r.pB, { x: x0 - 90, z: 90, o: k >= 1 ? 1 : 0 });
-        r.A.forEach((e, i) => { place(e, { x: rowX(i), z: -40, s: k >= 2 && i < b ? .85 : 1 }); e.classList.toggle('paired', k >= 2 && i < b); });
-        r.B.forEach((e, i) => { place(e, k === 0 ? { x: rowX(i), y: 160, z: 70, s: .3, o: 0 } : { x: rowX(i), z: 70, s: k >= 2 ? .85 : 1, d: i * 80 }); e.classList.toggle('paired', k >= 2); });
-        place(r.lA, { x: rowX(a - 1) + 50, y: 60, z: -40, o: k <= 1 ? 1 : 0 });
+        r.A.forEach((e, i) => {
+          const t = { x: rowX(i), z: -40 };
+          if (k < 0) place(e, startAt(kind, t, -1)); else if (k === 0) arrive(e, kind, t, i * 90, -1); else at(e, t, { s: k >= 2 && i < b ? .85 : 1 });
+          e.classList.toggle('paired', k >= 2 && i < b);
+        });
+        r.B.forEach((e, i) => {
+          const t = { x: rowX(i), z: 70 };
+          if (k <= 0) place(e, startAt(kind, t, 1)); else if (k === 1) arrive(e, kind, t, i * 110, 1); else at(e, t, { s: .85 });
+          e.classList.toggle('paired', k >= 2);
+        });
+        place(r.lA, { x: rowX(a - 1) + 50, y: 60, z: -40, o: k === 0 || k === 1 ? 1 : 0, d: k === 0 ? 400 + a * 90 : 0 });
         place(r.lB, { x: rowX(b - 1) + 40, y: 30, z: 110, o: k === 1 ? 1 : 0 });
         place(r.ans, { x: (rowX(b) + rowX(a - 1)) / 2, y: 120, z: -40, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 400 + d * 140 : 0 });
         if (k === 3) glowCount(r.A.slice(b));
@@ -159,15 +190,16 @@ window.Lessons = (() => {
         r.ans = label(`${unit}${t}${unit ? '' : ' ' + plural(t, noun)}!`, 'big');
         return r;
       },
+      pre(r) { this.apply(r, -1); },
       apply(r, k) {
         clearMarks(r.items);
         r.plates.forEach((p, i) => place(p, { ...plateXY(i), o: k <= 1 ? 1 : 0, s: k <= 1 ? 1 : .9, d: k === 0 ? i * 120 : 0 }));
         r.items.forEach((it, n) => {
           const gi = Math.floor(n / e), j = n % e, P = plateXY(gi);
           const inPlate = rows(j, e, per, P.x, P.z, 36);
-          if (k === 0) place(it, { ...inPlate, y: 180, s: .3, o: 0 });
-          else if (k === 1) place(it, { ...inPlate, d: gi * 300 + j * 50 });
-          else place(it, { x: (j - (e - 1) / 2) * arrSp, z: (gi - (g - 1) / 2) * 42, d: n * 18 });
+          if (k <= 0) place(it, startAt(kind, inPlate, -1));
+          else if (k === 1) arrive(it, kind, inPlate, gi * 300 + j * 60, -1);
+          else at(it, { x: (j - (e - 1) / 2) * arrSp, z: (gi - (g - 1) / 2) * 42 }, { d: n * 18 });
         });
         r.eachL.forEach((l, i) => place(l, { ...plateXY(i), y: 70, o: k === 1 ? 1 : 0, d: k === 1 ? 400 + i * 300 : 0 }));
         r.rowLabels.forEach((l, i) => place(l, { x: ((e - 1) / 2) * arrSp + 50, y: 30, z: (i - (g - 1) / 2) * 42, o: k === 3 ? 1 : 0, d: k === 3 ? 300 + i * 500 : 0 }));
@@ -203,14 +235,18 @@ window.Lessons = (() => {
         r.lt = label(`${t}`); r.ans = label(o.ansText || `${q} each!`, 'big');
         return r;
       },
+      pre(r) { this.apply(r, -1); },
       apply(r, k) {
         clearMarks(r.items);
         r.plates.forEach((p, i) => place(p, { x: plateX(i), z: 110, o: k >= 1 ? 1 : 0, s: k >= 1 ? 1 : .7, d: k === 1 ? i * 150 : 0 }));
         r.items.forEach((it, n) => {
-          if (k <= 1) place(it, { ...rows(n, t, 10, 0, -130), d: 0 });
-          else { const gi = n % g, j = Math.floor(n / g); place(it, { ...rows(j, q, per, plateX(gi), 110, 36), d: n * 110 }); }
+          const pile = rows(n, t, 10, 0, -130);
+          if (k < 0) place(it, startAt(kind, pile, -1));
+          else if (k === 0) arrive(it, kind, pile, n * 70, -1);
+          else if (k === 1) at(it, pile);
+          else { const gi = n % g, j = Math.floor(n / g); at(it, rows(j, q, per, plateX(gi), 110, 36), { d: n * 110 }); }
         });
-        place(r.lt, { x: 0, y: 130, z: -130, o: k <= 1 ? 1 : 0 });
+        place(r.lt, { x: 0, y: 130, z: -130, o: k === 0 || k === 1 ? 1 : 0, d: k === 0 ? 500 + t * 70 : 0 });
         r.each.forEach((l, i) => place(l, { x: plateX(i), y: 90, z: 110, o: k === 3 ? 1 : 0, d: k === 3 ? i * 200 : 0 }));
         place(r.ans, { x: 0, y: 200, z: 0, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 300 + g * 200 : 0 });
         if (k === 3) glowCount(r.items.filter((_, n) => n % g === 0), 200, 120);

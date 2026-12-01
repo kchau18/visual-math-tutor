@@ -2,7 +2,7 @@
    turns a typed problem into a scene recipe. In the full product an AI model writes the
    recipe from the uploaded textbook page; this prototype uses keyword rules. */
 window.Word = (() => {
-  const { C, place, floor, label, mat, person, item, box, obj, later, rnd, reseed } = U;
+  const { C, place, floor, label, mat, person, item, box, obj, later, rnd, reseed, arrive, leave } = U;
   const SRC = 'Bridges in Mathematics Grade 3 Practice Book';
 
   // ---------- custom scene: Sara's baseball cards (p. 111) ----------
@@ -57,8 +57,8 @@ window.Word = (() => {
     return {
       span: 1100,
       steps: [
-        { say: 'The pet shop got 84 fish. That’s 8 rows of ten, plus 4 more.', eq: ['84 = 80 + 4'] },
-        { say: 'They sold 34 fish right away: 3 rows of ten and 4 ones swim away.', eq: ['84 − 34 = 50'] },
+        { say: 'The pet shop got 84 fish. Here they come: 8 rows of ten, plus 4 more.', eq: ['84 = 80 + 4'], hold: 5200 },
+        { say: 'They sold 34 fish right away: 3 rows of ten and 4 ones swim out of the shop.', eq: ['84 − 34 = 50'], hold: 5000 },
         { say: 'Now share the 50 fish that are left between 2 tanks, one at a time.', eq: ['84 − 34 = 50', '50 ÷ 2'], hold: 6000 },
         { say: 'Each tank has 25 fish!', eq: ['(84 − 34) ÷ 2 = 25'] },
       ],
@@ -75,32 +75,39 @@ window.Word = (() => {
           for (const f of t.children) f.style.border = '2px solid rgba(255,255,255,.7)';
           return t;
         });
-        o.l84 = label('84 fish'); o.lsold = label('− 34'); o.l50 = label('50 ÷ 2');
+        o.l84 = label('84 fish'); o.lsold = label('34 sold → swim away'); o.l50 = label('50 ÷ 2');
         o.l25 = [label('25 fish', 'big'), label('25 fish', 'big')];
         reseed(7); o.binPos = o.fish.map(() => ({ x: 450 + (rnd() - .5) * 90, y: 30 + rnd() * 50, z: 40 + (rnd() - .5) * 70 }));
         return o;
       },
+      pre(o) { this.apply(o, -1); },
       apply(o, k) {
         const rowY = r => 300 - r * 31;
         place(o.board, { z: -40, o: k <= 1 ? 1 : 0, s: k <= 1 ? 1 : .9 });
-        o.tags.forEach((t, r) => place(t, { x: -290, y: rowY(r) - 8, z: -30, o: k === 0 || (k === 1 && r < 5) ? 1 : 0 }));
-        place(o.bin, { x: 450, z: 40, o: k >= 1 ? 1 : 0, s: k >= 1 ? 1 : .7 });
+        o.tags.forEach((t, r) => place(t, { x: -290, y: rowY(r) - 8, z: -30, o: k === 0 || (k === 1 && r < 5) ? 1 : 0, d: k === 0 ? 1800 : 0 }));
+        place(o.bin, { o: 0 });
         o.tanks.forEach((t, i) => place(t, { x: i ? 215 : -215, o: k >= 2 ? 1 : 0, s: k >= 2 ? 1 : .7, d: k >= 2 ? i * 150 : 0 }));
         let kept = 0;
         o.fish.forEach((f, i) => {
           const r = Math.floor(i / 10), col = i % 10, sold = r >= 5;
+          const onBoard = { x: (col - 4.5) * 44, y: rowY(r) - 22, z: -26 };
           f.classList.remove('inTank');
-          if (k === 0 || (!sold && k === 1)) place(f, { x: (col - 4.5) * 44, y: rowY(r) - 22, z: -26 });
-          else if (sold) place(f, { ...o.binPos[i], s: .7, o: k >= 2 ? .45 : 1, ry: 180, d: (i - 50) * 35 });
+          if (k < 0) place(f, { ...onBoard, x: onBoard.x - 1100, ry: 180 });                 // waiting off-stage
+          else if (k === 0) arrive(f, 'fish', { ...onBoard, ry: 180 }, r * 220 + col * 35, -1); // swim in, row by row
+          else if (sold) {
+            if (k === 1) leave(f, 'fish', onBoard, (i - 50) * 30, 1);                       // sold fish swim out
+            else place(f, { ...onBoard, x: onBoard.x + 1000, ry: 180 });
+          } else if (k === 1) place(f, { ...onBoard, ry: 180 });
           else {
             const n = kept, tank = n % 2, idx = Math.floor(n / 2), c = idx % 5, rr = Math.floor(idx / 5);
-            place(f, { x: (tank ? 215 : -215) + (c - 2) * 44 + (rr % 2 ? 10 : -10), y: 18 + rr * 35, z: 0, ry: tank ? 180 : 0, d: 500 + n * 70 });
+            const inTank = { x: (tank ? 215 : -215) + (c - 2) * 44 + (rr % 2 ? 10 : -10), y: 18 + rr * 35, z: 0, ry: tank ? 180 : 0 };
+            if (k === 2) arrive(f, 'fish', inTank, 400 + n * 60, tank ? -1 : 1); else place(f, inTank);
             f.classList.add('inTank');
           }
           if (!sold) kept++;
         });
-        place(o.l84, { y: 360, z: -40, o: k === 0 ? 1 : 0 });
-        place(o.lsold, { x: 450, y: 150, z: 40, o: k === 1 ? 1 : 0, d: k === 1 ? 1200 : 0 });
+        place(o.l84, { y: 360, z: -40, o: k === 0 ? 1 : 0, d: k === 0 ? 2400 : 0 });
+        place(o.lsold, { x: 400, y: 200, z: 40, o: k === 1 ? 1 : 0, d: k === 1 ? 600 : 0 });
         place(o.l50, { y: 285, o: k === 2 ? 1 : 0, d: k === 2 ? 600 : 0 });
         o.l25.forEach((l, i) => place(l, { x: i ? 215 : -215, y: 270, o: k === 3 ? 1 : 0, s: k === 3 ? 1 : .6, d: k === 3 ? 300 + i * 250 : 0 }));
         o.board.parentNode.classList.toggle('swim', k >= 2);

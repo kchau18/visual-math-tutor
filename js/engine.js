@@ -12,8 +12,12 @@ window.U = (() => {
   function setWorld(el) { world = el; }
   function obj(cls) { const e = document.createElement('div'); e.className = 'obj ' + (cls || ''); world.appendChild(e); return e; }
   function place(e, p) {
-    const { x = 0, y = 0, z = 0, ry = 0, s = 1, o = 1, d = 0 } = p;
+    if (!p.dur) e._key = null;
+    let { x = 0, y = 0, z = 0, ry = 0, s = 1, o = 1, d = 0, dur = null, ease = null } = p;
+    if (e._box) { if (o === 0) s = .01; o = 1; } // 3D boxes grow/shrink instead of fading (a fading box gets drawn flat)
     e.style.transitionDelay = d + 'ms';
+    e.style.transitionDuration = dur ? `${dur}ms, ${Math.min(dur, 600)}ms` : '';
+    e.style.transitionTimingFunction = ease ? `${ease}, ease` : '';
     e.style.transform = `translate3d(${x}px,${-y}px,${z}px) rotateY(${ry}deg) scale3d(${s},${s},${s})`;
     e.style.opacity = o;
   }
@@ -25,6 +29,7 @@ window.U = (() => {
   }
   // a box standing on y=0, centred on x and z
   function box(e, w, h, d, color, opts = {}) {
+    e._box = true;
     const fr = face(e, w, h, 0, -h / 2, d / 2, '', opts.frontBg || color, 'front');
     face(e, w, h, 0, -h / 2, -d / 2, 'rotateY(180deg)', opts.backBg || shade(color, .85), 'back');
     face(e, d, h, w / 2, -h / 2, 0, 'rotateY(90deg)', opts.sideBg || shade(color, .78), 'side');
@@ -110,18 +115,26 @@ window.U = (() => {
       if (!playing) return;
       timer = setTimeout(() => {
         if (step < lesson.steps.length - 1) { step++; render(); schedule(); } else { playing = false; btn.play.textContent = 'Play'; }
-      }, step === 0 ? 3000 : (lesson.steps[step].hold || 4600));
+      }, lesson.steps[step].hold || (step === 0 ? 3400 : 4600));
     }
     function instant(fn) { w.classList.add('instant'); fn(); requestAnimationFrame(() => requestAnimationFrame(() => w.classList.remove('instant'))); }
     function load(l, autoplay = !reduce) {
       clearTimeout(timer); clearLater();
       lesson = l; setWorld(w); w.innerHTML = ''; w.className = 'world';
-      fit(); instant(() => { objs = l.build(); step = 0; render(); });
+      fit();
+      if (l.pre) { // objects start off-stage, then move in for step 1
+        w.classList.add('instant'); objs = l.build(); step = 0; l.pre(objs);
+        requestAnimationFrame(() => requestAnimationFrame(() => { w.classList.remove('instant'); render(); }));
+      } else instant(() => { objs = l.build(); step = 0; render(); });
       playing = autoplay; schedule();
     }
     btn.next.addEventListener('click', () => { if (step < lesson.steps.length - 1) { step++; render(); } playing = false; schedule(); });
     btn.back.addEventListener('click', () => { if (step > 0) { step--; render(); } playing = false; schedule(); });
-    const restart = () => instant(() => { step = 0; render(); });
+    const restart = () => {
+      clearLater(); step = 0;
+      if (lesson.pre) { w.classList.add('instant'); lesson.pre(objs); requestAnimationFrame(() => requestAnimationFrame(() => { w.classList.remove('instant'); render(); })); }
+      else instant(() => render());
+    };
     btn.replay.addEventListener('click', () => { restart(); playing = true; schedule(); });
     btn.play.addEventListener('click', () => { if (!playing && step === lesson.steps.length - 1) restart(); playing = !playing; schedule(); });
     const ro = new ResizeObserver(fit); ro.observe(stage); fit();
@@ -147,7 +160,46 @@ window.U = (() => {
   const reseed = s => { seed = s; };
   const plural = (n, word) => n === 1 ? word.replace(/s$/, '') : word;
 
+
+  // ---------- themed movement ----------
+  // how each kind of object arrives: swim, roll, hop, spin-drop, fall, or drop
+  const MOVE = {
+    fish:   { from: (t, side) => ({ ...t, x: t.x + side * 1000, ry: side < 0 ? 180 : 0 }), cls: 'm-swim', dur: 1700, ease: 'cubic-bezier(.25,.6,.4,1)', face: side => side < 0 ? 180 : 0 },
+    ball:   { from: (t, side) => ({ ...t, x: t.x + side * 900 }), cls: 'm-roll', dur: 1400, ease: 'cubic-bezier(.2,.7,.3,1)' },
+    kitten: { from: (t, side) => ({ ...t, x: t.x + side * 900, ry: side < 0 ? 180 : 0 }), cls: 'm-hop', dur: 1500, ease: 'linear', face: side => side < 0 ? 180 : 0 },
+    coin:   { from: t => ({ ...t, y: (t.y || 0) + 340 }), cls: 'm-spin', dur: 1000, ease: 'cubic-bezier(.5,0,.9,.6)', land: true },
+    apple:  { from: t => ({ ...t, y: (t.y || 0) + 340 }), cls: '', dur: 750, ease: 'cubic-bezier(.55,0,1,.5)', land: true },
+    cube:   { from: t => ({ ...t, y: (t.y || 0) + 300, o: 0 }), cls: '', dur: 900, ease: 'cubic-bezier(.34,1.5,.6,1)' },
+  };
+  const moveOf = kind => MOVE[kind] || MOVE.cube;
+  // where an item waits before it arrives
+  function startAt(kind, target, side = -1) { return moveOf(kind).from(target, side); }
+  // move an item to its target with its themed motion
+  function arrive(e, kind, target, d = 0, side = -1) {
+    const m = moveOf(kind), ry = target.ry ?? (m.face ? m.face(side) : 0), key = `${target.x},${target.y || 0},${target.z}`;
+    e._ry = ry;
+    if (e._key === key) { place(e, { ...target, ry }); e._key = key; return; } // already there: no replay when stepping back
+    e._key = key;
+    place(e, { ...target, ry, d, dur: m.dur, ease: m.ease });
+    if (m.cls) { later(() => e.classList.add(m.cls), d); later(() => e.classList.remove(m.cls), d + m.dur); }
+    if (m.land) later(() => { e.classList.remove('m-land'); void e.offsetWidth; e.classList.add('m-land'); }, d + m.dur - 40);
+  }
+  // send an item off-stage (fish swim out, kittens hop out)
+  function leave(e, kind, from, d = 0, side = 1) {
+    const m = moveOf(kind);
+    place(e, { ...from, x: from.x + side * 1000, ry: m.face ? m.face(-side) : 0, d, dur: m.dur, ease: 'cubic-bezier(.5,0,.8,.6)' });
+    if (m.cls) later(() => e.classList.add(m.cls), d);
+  }
+  // an apple tree: canopy positions apples can hang from
+  function tree(x, z) {
+    const e = obj();
+    sprite(e, 200, 250, `<svg viewBox="0 0 240 300" width="200" height="250" aria-hidden="true"><rect x="104" y="150" width="32" height="150" rx="10" fill="#9A6A3F"/><path d="M120 210 L86 168 M120 196 L156 160" stroke="#9A6A3F" stroke-width="14" stroke-linecap="round"/><circle cx="120" cy="96" r="80" fill="#4CC38A"/><circle cx="62" cy="120" r="52" fill="#43B27C"/><circle cx="178" cy="120" r="52" fill="#43B27C"/><circle cx="120" cy="62" r="54" fill="#5BD197"/></svg>`);
+    place(e, { x, z });
+    e.spots = n => Array.from({ length: n }, (_, i) => ({ x: x + ((i * 47) % 130) - 65, y: 150 + ((i * 31) % 70), z: z + 14 }));
+    return e;
+  }
+
   // two groups that are being joined or compared always get clearly different colors
   const PAIR = { cube: ['#FFC93C', '#4FA3F7'], ball: ['#4FA3F7', '#FF9F43'], apple: ['#FF5A5A', '#3CC6A8'], coin: ['#FFC93C', '#C9D1DE'], kitten: ['#FF9F43', '#9AA3B5'], eraser: ['#9B7BFF', '#FF9F43'] };
-  return { PAIR, C, shade, esc, obj, place, box, face, floor, label, mat, person, item, tenFrame, rows, SP, player, lessonHTML, later, rnd, reseed, plural };
+  return { MOVE, startAt, arrive, leave, tree, PAIR, C, shade, esc, obj, place, box, face, floor, label, mat, person, item, tenFrame, rows, SP, player, lessonHTML, later, rnd, reseed, plural };
 })();
